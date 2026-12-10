@@ -1,0 +1,46 @@
+{
+  "fields": {
+    "email": "E-posta",
+    "password": "Parola",
+    "displayName": "Ad"
+  },
+  "validation": {
+    "emailRequired": "E-posta adresinizi girin.",
+    "emailInvalid": "Geçerli bir e-posta adresi girin.",
+    "passwordRequired": "Parolanızı girin.",
+    "passwordTooShort": "En az 8 karakter kullanın.",
+    "passwordTooLong": "En fazla 128 karakter kullanın.",
+    "displayNameRequired": "Adınızı girin.",
+    "displayNameTooLong": "En fazla 60 karakter kullanın."
+  },
+  "errors": {
+    "invalidCredentials": "E-posta veya parola hatalı.",
+    "emailTaken": "Bu e-posta adresiyle bir hesap zaten var.",
+    "registrationUnavailable": "Bu sunucuda kayıt olunamıyor."
+  },
+  "signIn": {
+    "title": "Giriş yap",
+    "description": "Hesabınıza giriş yapın.",
+    "submit": "Giriş yap",
+    "toRegister": "Hesap oluştur"
+  },
+  "register": {
+    "title": "Hesap oluştur",
+    "submit": "Hesap oluştur",
+    "passwordHint": "En az 8 karakter."
+  },
+  "account": {
+    "title": "Hesap",
+    "loading": "Hesabınız yükleniyor…",
+    "roles": "Roller: {{roles}}",
+    "signOut": "Çıkış yap"
+  },
+  "section": {
+    "title": "Hesap",
+    "restoring": "Oturumunuz kontrol ediliyor…",
+    "signedOut": "Giriş yapmadınız.",
+    "signedInAs": "{{name}} olarak giriş yapıldı",
+    "unavailable": "Sunucuya ulaşılamadığı için oturumunuz sürdürülemedi.",
+    "retry": "Tekrar dene"
+  }
+}

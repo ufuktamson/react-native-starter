@@ -1,0 +1,21 @@
+{
+  "actions": {
+    "tryAgain": "Tekrar dene",
+    "back": "Geri"
+  },
+  "errorScreen": {
+    "title": "Bir şeyler ters gitti",
+    "body": "Uygulama beklenmeyen bir sorunla karşılaştı. Tekrar deneyin; sorun sürerse uygulamayı yeniden başlatın."
+  },
+  "errors": {
+    "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "timeout": "Sunucu zamanında yanıt vermedi. Tekrar deneyin.",
+    "rateLimited": "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.",
+    "unknown": "Bir şeyler ters gitti. Tekrar deneyin."
+  },
+  "env": {
+    "development": "Geliştirme",
+    "preview": "Ön izleme",
+    "production": "Canlı"
+  }
+}

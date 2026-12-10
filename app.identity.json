@@ -1,0 +1,10 @@
+{
+  "name": "ReactNativeStarter",
+  "displayName": "RN Starter",
+  "slug": "react-native-starter",
+  "scheme": "reactnativestarter",
+  "iosBundleIdentifier": "com.example.reactnativestarter",
+  "androidApplicationId": "com.example.reactnativestarter",
+  "easProjectId": null,
+  "easOwner": null
+}

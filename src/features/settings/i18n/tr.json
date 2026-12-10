@@ -1,0 +1,21 @@
+{
+  "title": "Ayarlar",
+  "language": {
+    "title": "Dil",
+    "description": "Cihaz dilini kullanın veya bir dil seçin.",
+    "options": {
+      "system": "Sistem",
+      "en": "English",
+      "tr": "Türkçe"
+    }
+  },
+  "theme": {
+    "title": "Görünüm",
+    "description": "Cihaz görünümünü kullanın veya açık ya da koyu seçin.",
+    "options": {
+      "system": "Sistem",
+      "light": "Açık",
+      "dark": "Koyu"
+    }
+  }
+}

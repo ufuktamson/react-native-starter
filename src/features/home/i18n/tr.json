@@ -1,0 +1,11 @@
+{
+  "title": "Ana sayfa",
+  "subtitle": "Uygulamanız çalışıyor. Ürününüzü src/features altında geliştirin.",
+  "environment": "Ortam: {{env}}",
+  "nextSteps": {
+    "title": "Sonraki adımlar",
+    "features": "Ekranları, durumu ve çevirileriyle bir özellik klasörü ekleyin, ardından src/app içinde kaydedin.",
+    "docs": "Bu projenin kurallarını görmek için AGENTS.md ve docs/architecture.md dosyalarını okuyun."
+  },
+  "openSettings": "Ayarları aç"
+}

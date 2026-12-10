@@ -1,0 +1,21 @@
+{
+  "actions": {
+    "tryAgain": "Try again",
+    "back": "Back"
+  },
+  "errorScreen": {
+    "title": "Something went wrong",
+    "body": "The app hit an unexpected problem. Try again; if it keeps happening, restart the app."
+  },
+  "errors": {
+    "network": "The server could not be reached. Check your connection and try again.",
+    "timeout": "The server took too long to respond. Try again.",
+    "rateLimited": "Too many attempts. Wait a moment and try again.",
+    "unknown": "Something went wrong. Try again."
+  },
+  "env": {
+    "development": "Development",
+    "preview": "Preview",
+    "production": "Production"
+  }
+}

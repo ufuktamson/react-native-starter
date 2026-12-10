@@ -81,19 +81,49 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// @tamson/release-signing
+def releaseSigningValue = { String name -> (findProperty(name) ?: System.getenv(name))?.toString() }
+def releaseSigning = [
+    APP_RELEASE_STORE_FILE: releaseSigningValue('APP_RELEASE_STORE_FILE'),
+    APP_RELEASE_STORE_PASSWORD: releaseSigningValue('APP_RELEASE_STORE_PASSWORD'),
+    APP_RELEASE_KEY_ALIAS: releaseSigningValue('APP_RELEASE_KEY_ALIAS'),
+    APP_RELEASE_KEY_PASSWORD: releaseSigningValue('APP_RELEASE_KEY_PASSWORD'),
+]
+def releaseSigningComplete = releaseSigning.every { it.value }
+
+gradle.taskGraph.whenReady { graph ->
+    def releaseRequested = graph.allTasks.any { task ->
+        task.project == project && (task.name ==~ /(assemble|bundle|package|install)Release.*/ || task.name == 'signReleaseBundle')
+    }
+    if (!releaseRequested) return
+    def missing = releaseSigning.findAll { !it.value }.collect { it.key }
+    if (!missing.isEmpty()) {
+        throw new GradleException("Release signing is not configured. Missing: ${missing.join(', ')}. " +
+            "Set them as Gradle properties or environment variables (see docs/release-signing.md).")
+    }
+    def storeFile = file(releaseSigning.APP_RELEASE_STORE_FILE).canonicalFile
+    if (!storeFile.exists()) {
+        throw new GradleException("Release keystore not found: ${storeFile}")
+    }
+    if (storeFile == file('debug.keystore').canonicalFile || storeFile.name == 'debug.keystore' ||
+            releaseSigning.APP_RELEASE_KEY_ALIAS == 'androiddebugkey') {
+        throw new GradleException('Refusing to sign a release build with the debug keystore or debug key alias.')
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.reactnativestarter"
+    namespace 'com.example.reactnativestarter'
     defaultConfig {
-        applicationId "com.reactnativestarter"
+        applicationId 'com.example.reactnativestarter'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -104,6 +134,14 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (releaseSigningComplete) {
+                storeFile file(releaseSigning.APP_RELEASE_STORE_FILE)
+                storePassword releaseSigning.APP_RELEASE_STORE_PASSWORD
+                keyAlias releaseSigning.APP_RELEASE_KEY_ALIAS
+                keyPassword releaseSigning.APP_RELEASE_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
@@ -112,7 +150,7 @@ android {
         release {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

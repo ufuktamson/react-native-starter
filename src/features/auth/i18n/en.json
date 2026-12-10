@@ -1,0 +1,46 @@
+{
+  "fields": {
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Name"
+  },
+  "validation": {
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "passwordTooShort": "Use at least 8 characters.",
+    "passwordTooLong": "Use at most 128 characters.",
+    "displayNameRequired": "Enter your name.",
+    "displayNameTooLong": "Use at most 60 characters."
+  },
+  "errors": {
+    "invalidCredentials": "Email or password is incorrect.",
+    "emailTaken": "An account with this email already exists.",
+    "registrationUnavailable": "Registration is not available on this server."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "description": "Sign in to your account.",
+    "submit": "Sign in",
+    "toRegister": "Create an account"
+  },
+  "register": {
+    "title": "Create account",
+    "submit": "Create account",
+    "passwordHint": "At least 8 characters."
+  },
+  "account": {
+    "title": "Account",
+    "loading": "Loading your account…",
+    "roles": "Roles: {{roles}}",
+    "signOut": "Sign out"
+  },
+  "section": {
+    "title": "Account",
+    "restoring": "Checking your session…",
+    "signedOut": "You are not signed in.",
+    "signedInAs": "Signed in as {{name}}",
+    "unavailable": "Your session could not be resumed because the server is unreachable.",
+    "retry": "Try again"
+  }
+}

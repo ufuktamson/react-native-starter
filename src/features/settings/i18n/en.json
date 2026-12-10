@@ -1,0 +1,21 @@
+{
+  "title": "Settings",
+  "language": {
+    "title": "Language",
+    "description": "Follow the device language or choose one.",
+    "options": {
+      "system": "System",
+      "en": "English",
+      "tr": "Türkçe"
+    }
+  },
+  "theme": {
+    "title": "Appearance",
+    "description": "Follow the device appearance or choose light or dark.",
+    "options": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  }
+}

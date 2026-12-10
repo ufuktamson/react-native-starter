@@ -1,0 +1,11 @@
+{
+  "title": "Home",
+  "subtitle": "Your app is running. Build your product in src/features.",
+  "environment": "Environment: {{env}}",
+  "nextSteps": {
+    "title": "Next steps",
+    "features": "Add a feature folder with its screens, state and translations, then register it in src/app.",
+    "docs": "Read AGENTS.md and docs/architecture.md for the rules this project follows."
+  },
+  "openSettings": "Open settings"
+}
