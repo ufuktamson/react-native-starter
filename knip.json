@@ -1,6 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/**/*.test.mjs", "plugins/**/*.test.mjs"],
+  "entry": [
+    "scripts/**/*.test.mjs",
+    "plugins/**/*.test.mjs",
+    "src/core/config/index.ts",
+    "src/core/errors/index.ts",
+    "src/core/http/index.ts",
+    "src/core/storage/index.ts",
+    "src/test-utils/fakeServer.ts"
+  ],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "plugins/**/*.js"],
   "expo": true,
   "react-native": true,

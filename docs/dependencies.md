@@ -84,7 +84,9 @@ has React 19 peers and Knip runs on Node 26.
 | [React Error Boundary](https://github.com/bvaughn/react-error-boundary)                 | 6.1.7 / 6.1.7            |       22,222,330 | Dec 7              | MIT     | React and @types/react ^18 or ^19                   |
 | [Knip](https://github.com/webpro-nl/knip)                                               | 6.55.0 / 6.55.0          |       37,041,539 | Dec 10             | ISC     | No package peers. Node ^20.19 or >=22.12            |
 
-`npm run knip` uses Expo, React Native and Jest discovery plus the Node test entries. The
+`npm run knip` uses Expo, React Native and Jest discovery plus the Node test entries. It
+explicitly checks the core configuration, errors, HTTP and storage barrels and the fake HTTP test
+server as entry points so downstream projects can use their APIs after removing auth. The
 `expo-updates` exception covers Expo plugin detection of the optional EAS Update recipe. Other
 dependencies are checked normally.
 
