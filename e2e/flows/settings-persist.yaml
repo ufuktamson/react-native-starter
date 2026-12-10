@@ -1,0 +1,36 @@
+# Settings survive an app restart (zustand persist on AsyncStorage).
+appId: com.example.reactnativestarter
+name: Settings persist across restart
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000
+- tapOn:
+    id: open-settings
+- tapOn:
+    id: language-tr
+- tapOn:
+    id: theme-dark
+- assertVisible: Ayarlar
+- assertVisible:
+    id: language-tr
+    checked: true
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000
+- tapOn:
+    id: open-settings
+- assertVisible: Ayarlar
+- assertVisible:
+    id: language-tr
+    checked: true
+- assertVisible:
+    id: theme-dark
+    checked: true

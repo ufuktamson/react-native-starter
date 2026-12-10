@@ -26,7 +26,8 @@
     "init": "node scripts/init-project.mjs",
     "app:version": "node scripts/app-version.mjs",
     "auth:stub": "node scripts/auth-stub-server.mjs",
-    "test:scripts": "node --test \"scripts/**/*.test.mjs\" \"plugins/**/*.test.mjs\""
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\" \"plugins/**/*.test.mjs\"",
+    "verify:release-signing": "node scripts/verify-release-signing.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",

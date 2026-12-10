@@ -1,0 +1,20 @@
+# A cold deep link opens the settings screen.
+appId: com.example.reactnativestarter
+name: Deep link to settings
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000
+- stopApp
+- openLink: reactnativestarter://settings
+# iOS asks before opening a custom scheme from outside the app.
+- tapOn:
+    text: Open
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000

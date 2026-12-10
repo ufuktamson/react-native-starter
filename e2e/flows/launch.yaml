@@ -1,0 +1,15 @@
+# Launch smoke: the app starts offline, without .env, and shows the home screen.
+appId: com.example.reactnativestarter
+name: Launch
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000
+- assertVisible:
+    id: home-title
+    text: RN Starter
+- assertVisible:
+    id: open-settings

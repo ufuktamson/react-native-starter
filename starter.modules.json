@@ -13,7 +13,8 @@
       "scripts/check-native-drift.mjs",
       "scripts/check-native-drift.test.mjs",
       "scripts/lib",
-      "starter.modules.json"
+      "starter.modules.json",
+      ".github/ci"
     ],
     "scripts": ["init", "check:native"]
   },

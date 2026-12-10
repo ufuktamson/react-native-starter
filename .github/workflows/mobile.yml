@@ -1,0 +1,120 @@
+name: mobile
+
+# macOS and emulator minutes are expensive: nightly, on demand and on main only.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    # @setup:start
+    name: ios (${{ matrix.profile }})
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [full, minimal]
+    # @setup:end
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # @setup:start
+      - name: Initialize the minimal profile
+        if: matrix.profile == 'minimal'
+        run: node scripts/init-project.mjs --config .github/ci/init-minimal.json
+      # @setup:end
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+      - name: iOS simulator debug build
+        working-directory: ios
+        run: |
+          workspace=$(basename ./*.xcworkspace)
+          scheme=${workspace%.xcworkspace}
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+  android-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      MAESTRO_VERSION: 2.13.0
+      EXPO_PUBLIC_APP_ENV: development
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: npm ci
+      - name: Disposable release signing key (exists only for this job)
+        run: |
+          dir="$RUNNER_TEMP/signing"
+          mkdir -p "$dir"
+          password=$(openssl rand -base64 24)
+          echo "::add-mask::$password"
+          keytool -genkeypair -noprompt -keystore "$dir/e2e.jks" -storetype PKCS12 \
+            -alias e2e -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=CI E2E' \
+            -storepass "$password" -keypass "$password"
+          {
+            echo "APP_RELEASE_STORE_FILE=$dir/e2e.jks"
+            echo "APP_RELEASE_STORE_PASSWORD=$password"
+            echo "APP_RELEASE_KEY_ALIAS=e2e"
+            echo "APP_RELEASE_KEY_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+      - name: Release build with the bundle embedded
+        working-directory: android
+        run: ./gradlew assembleRelease --console=plain
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      # @module auth:start
+      - name: Start the auth stub
+        run: |
+          npm run auth:stub > "$RUNNER_TEMP/auth-stub.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4010/ && break; sleep 1; done
+      # @module auth:end
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Maestro smoke flows on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb reverse tcp:4010 tcp:4010
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml"

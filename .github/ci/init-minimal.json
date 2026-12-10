@@ -1,0 +1,12 @@
+{
+  "name": "AcmeField",
+  "displayName": "Açık Saha",
+  "slug": "acme-field",
+  "scheme": "acmefield",
+  "iosBundleIdentifier": "com.acme.field",
+  "androidApplicationId": "com.acme.field",
+  "packageName": "acme-field",
+  "description": "Field service app for Acme technicians.",
+  "copyrightHolder": "Acme Field Services Ltd",
+  "modules": []
+}
