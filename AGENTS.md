@@ -34,7 +34,7 @@ Starter only (removed by `npm run init`): `npm run check:native` checks that com
 - `src/app` (composition root) → `src/features/*` → `src/core`. `core` never imports features or app; features never import `app`; features import each other only through their `index.ts`. ESLint (`no-restricted-imports`) enforces this.
 - `process.env` is read only in `src/core/config/` and `src/features/*/config.ts`, with literal `process.env.EXPO_PUBLIC_*` access (Expo inlines only that form). Validate with Yup through `parseConfig`.
 - New code goes into the owning feature; promote to `core` only when a second feature needs it. Register a feature's translations, providers and home sections in `src/app/features.ts`.
-- Server state: TanStack Query. Client state: zustand (persisted with AsyncStorage when needed). Forms: react-hook-form with Yup resolvers (`npx expo install react-hook-form @hookform/resolvers` if a project removed `auth`, their first user). HTTP: `createHttpClient` (errors are always `AppError`).
+- Server state: TanStack Query. Client state: zustand (persisted with AsyncStorage when needed). Forms: react-hook-form with Yup resolvers (add them with `npx expo install react-hook-form @hookform/resolvers` if `package.json` does not list them). HTTP: `createHttpClient` (errors are always `AppError`).
 - Every user-visible string goes through i18next with keys in both `en.json` and `tr.json` (a test checks parity).
 - `ios/` and `android/` are committed and owned by this project. Change them through `app.config.ts` and config plugins in `plugins/` when possible, and never run `expo prebuild --clean` on them without reviewing the diff.
 - Optional modules are listed in `starter.modules.json` and stay self-contained (code, packages, env variables, docs).

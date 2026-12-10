@@ -1,7 +1,6 @@
 /**
- * The single registry of enabled features. Optional modules register here and in
- * src/app/navigation; lines tagged `@module <name>` are removed when initialization drops
- * that module (see starter.modules.json).
+ * The single registry of enabled features. A feature registers its translations, provider and
+ * home sections here, and its screens in src/app/navigation.
  */
 import type { ComponentType, ReactNode } from 'react';
 
