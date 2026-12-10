@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
@@ -21,7 +21,7 @@ export const AUTH_QUERY_KEY = ['auth'] as const;
 
 const AuthContext = createContext<AuthServices | null>(null);
 
-export function createAuthServices(apiUrl: string): AuthServices {
+function createAuthServices(apiUrl: string): AuthServices {
   const publicHttp = createHttpClient({ baseURL: apiUrl });
   const api = createAuthApi(publicHttp);
   const session = createSessionManager({ api, tokens: createSecureRefreshTokenStorage() });
@@ -40,13 +40,27 @@ export function AuthProvider({ children, services: injected }: Props) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    void services.session.restore();
-    // Drop cached user data whenever the session ends.
-    return services.session.subscribe(() => {
-      if (services.session.getState().status === 'signedOut') {
-        queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
+    const { session } = services;
+    let previousScope = session.getAccountScope();
+    const detachSession = session.subscribe(() => {
+      const nextScope = session.getAccountScope();
+      if (previousScope !== null && previousScope !== nextScope) {
+        // Removal cancels in-flight reads for the previous account as well as clearing data.
+        queryClient.removeQueries({ queryKey: [...AUTH_QUERY_KEY, previousScope] });
       }
+      previousScope = nextScope;
     });
+    const detachNetwork = onlineManager.subscribe((online) => {
+      if (online && session.getState().status === 'unavailable') void session.restore();
+    });
+    void session.restore();
+    return () => {
+      detachNetwork();
+      detachSession();
+      if (previousScope !== null) {
+        queryClient.removeQueries({ queryKey: [...AUTH_QUERY_KEY, previousScope] });
+      }
+    };
   }, [services, queryClient]);
 
   return <AuthContext value={services}>{children}</AuthContext>;

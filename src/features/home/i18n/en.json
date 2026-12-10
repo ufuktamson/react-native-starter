@@ -7,5 +7,14 @@
     "features": "Add a feature folder with its screens, state and translations, then register it in src/app.",
     "docs": "Read AGENTS.md and docs/architecture.md for the rules this project follows."
   },
-  "openSettings": "Open settings"
+  "openSettings": "Open settings",
+  "note": {
+    "title": "Preview a note",
+    "label": "Note",
+    "hint": "Up to {{max}} characters. The note stays on this screen.",
+    "tooLong": "Use {{max}} characters or fewer.",
+    "required": "Enter a note.",
+    "preview": "Preview note",
+    "result": "Preview: {{note}}"
+  }
 }

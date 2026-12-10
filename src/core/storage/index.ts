@@ -1,2 +1,2 @@
 export { createPersistStorage, keyValueStorage, STORAGE_PREFIX } from './keyValueStorage';
-export { waitForHydration, type HydratableStore } from './hydration';
+export { waitForHydration } from './hydration';

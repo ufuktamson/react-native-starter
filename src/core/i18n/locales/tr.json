@@ -17,5 +17,6 @@
     "development": "Geliştirme",
     "preview": "Ön izleme",
     "production": "Canlı"
-  }
+  },
+  "offline": "Çevrimdışısınız. Bağlantı kurulduğunda ağ istekleri devam eder."
 }

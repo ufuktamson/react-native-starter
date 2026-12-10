@@ -1,6 +1,6 @@
 # ADR-0005: Hand-written API contract types with a contract test
 
-- Status: Proposed (engineering-standards ADR-0013, pending owner review)
+- Status: Accepted (engineering-standards ADR-0013)
 - Date: 2026-12-10
 - Scope: react-native-starter (auth module)
 
@@ -9,7 +9,7 @@
 Ecosystem standards prefer types generated from the OpenAPI contract. On 2026-12-10,
 `openapi-typescript` 7.13.0, its latest stable release, declared a peer dependency on TypeScript 5
 (`npm view openapi-typescript@7.13.0 peerDependencies`), while the approved baseline is TypeScript
-6.0. The same finding is recorded in engineering-standards ADR-0013 (Proposed).
+6.0. The same finding is recorded in engineering-standards ADR-0013 (Accepted).
 
 ## Decision
 

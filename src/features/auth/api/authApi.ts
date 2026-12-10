@@ -34,7 +34,13 @@ export function createAuthApi(publicHttp: AxiosInstance) {
 export type AuthApi = ReturnType<typeof createAuthApi>;
 
 /** Requests that need the signed-in user's access token use the authenticated client. */
-export async function getCurrentUser(http: AxiosInstance): Promise<CurrentUser> {
-  const response = await http.get<CurrentUser>(ops.getCurrentUser.path);
+export async function getCurrentUser(
+  http: AxiosInstance,
+  signal?: AbortSignal,
+): Promise<CurrentUser> {
+  const response = await http.get<CurrentUser>(
+    ops.getCurrentUser.path,
+    signal ? { signal } : undefined,
+  );
   return response.data;
 }

@@ -1,6 +1,6 @@
 # ADR-0004: ESLint 10 flat config without `eslint-config-expo`
 
-- Status: Proposed (engineering-standards ADR-0014, pending owner review)
+- Status: Accepted (engineering-standards ADR-0014)
 - Date: 2026-12-10
 - Scope: react-native-starter
 

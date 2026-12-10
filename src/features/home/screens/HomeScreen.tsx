@@ -3,9 +3,12 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import appIcon from '../../../../assets/icon.png';
 import { appConfig, appIdentity } from '@/core/config';
 import { useTheme } from '@/core/theme';
-import { Button, Card, Screen, Text } from '@/core/ui';
+import { AppImage, Button, Card, Screen, Text } from '@/core/ui';
+
+import { NotePreview } from '../components/NotePreview';
 
 interface Props {
   /** Sections contributed by optional modules, registered in src/app/features.ts. */
@@ -18,8 +21,9 @@ export function HomeScreen({ sections = [] }: Props) {
   const { colors, radius, spacing } = useTheme();
 
   return (
-    <Screen testID="home-screen">
+    <Screen testID="home-screen" keyboardAware>
       <View style={{ gap: spacing.sm }}>
+        <AppImage source={appIcon} style={{ width: 48, height: 48, borderRadius: radius.md }} />
         <Text variant="title" testID="home-title">
           {appIdentity.displayName}
         </Text>
@@ -56,6 +60,7 @@ export function HomeScreen({ sections = [] }: Props) {
           navigation.navigate('Settings');
         }}
       />
+      <NotePreview />
     </Screen>
   );
 }

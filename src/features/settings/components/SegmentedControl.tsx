@@ -10,7 +10,7 @@ import Animated, {
 import { useTheme } from '@/core/theme';
 import { Text } from '@/core/ui';
 
-export interface SegmentOption<T extends string> {
+interface SegmentOption<T extends string> {
   value: T;
   label: string;
 }

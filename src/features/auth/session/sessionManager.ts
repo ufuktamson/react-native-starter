@@ -10,7 +10,7 @@ import type { RefreshTokenStorage } from './refreshTokenStorage';
  */
 export type SessionStatus = 'restoring' | 'signedOut' | 'signedIn' | 'unavailable';
 
-export interface SessionState {
+interface SessionState {
   status: SessionStatus;
   /** Kept in memory only; the refresh token lives in secure storage. */
   accessToken: string | null;
@@ -18,6 +18,8 @@ export interface SessionState {
 
 export interface SessionManager {
   getState: () => SessionState;
+  /** Process-local cache identity, never derived from a token or user data. */
+  getAccountScope: () => number | null;
   subscribe: (listener: () => void) => () => void;
   getAccessToken: () => string | null;
   /** Resumes a stored session at startup. Never throws. */
@@ -40,7 +42,10 @@ interface Dependencies {
 
 export function createSessionManager({ api, tokens }: Dependencies): SessionManager {
   let state: SessionState = { status: 'restoring', accessToken: null };
-  let inflightRefresh: Promise<string | null> | null = null;
+  let generation = 0;
+  let accountScope = 0;
+  let inflightRefresh: { generation: number; promise: Promise<string | null> } | null = null;
+  let storageQueue = Promise.resolve();
   const listeners = new Set<() => void>();
 
   const setState = (next: SessionState) => {
@@ -48,46 +53,69 @@ export function createSessionManager({ api, tokens }: Dependencies): SessionMana
     for (const listener of listeners) listener();
   };
 
-  const endSession = async () => {
-    await tokens.clear();
-    setState({ status: 'signedOut', accessToken: null });
+  // A late refresh cannot overwrite another account's stored token or undo sign-out.
+  const commit = (expected: number, write: () => Promise<void>, next: SessionState) => {
+    const operation = storageQueue.then(async () => {
+      if (generation !== expected) return false;
+      await write();
+      if (generation !== expected) return false;
+      if (next.status === 'signedIn') accountScope = expected;
+      setState(next);
+      return true;
+    });
+    storageQueue = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    return operation;
   };
 
-  const refreshWith = async (refreshToken: string, mayRetrySuperseded: boolean) => {
+  const signedOut: SessionState = { status: 'signedOut', accessToken: null };
+
+  const refreshWith = async (
+    refreshToken: string,
+    mayRetrySuperseded: boolean,
+    expected: number,
+  ): Promise<string | null> => {
+    if (generation !== expected) return null;
     try {
       const pair = await api.refreshSession(refreshToken);
       // Persist the rotated refresh token before using the new access token.
-      await tokens.write(pair.refreshToken);
-      setState({ status: 'signedIn', accessToken: pair.accessToken });
-      return pair.accessToken;
+      const saved = await commit(expected, () => tokens.write(pair.refreshToken), {
+        status: 'signedIn',
+        accessToken: pair.accessToken,
+      });
+      return saved ? pair.accessToken : null;
     } catch (error) {
+      if (generation !== expected) return null;
       const appError = toAppError(error);
       if (appError.code === AUTH_ERROR_CODES.refreshTokenSuperseded && mayRetrySuperseded) {
         // Another refresh rotated the token in the meantime; use the stored one if it changed.
         const latest = await tokens.read();
-        if (latest !== null && latest !== refreshToken) return refreshWith(latest, false);
+        if (latest !== null && latest !== refreshToken) return refreshWith(latest, false, expected);
       }
       if (appError.status === 401) {
         // INVALID, REUSED (family revoked) or SUPERSEDED without a newer token: start over.
         logger.info('Session ended by the server', { code: appError.code });
-        await endSession();
+        await commit(expected, () => tokens.clear(), signedOut);
         return null;
       }
       throw appError;
     }
   };
 
-  const runRefresh = async () => {
+  const runRefresh = async (expected: number) => {
     const stored = await tokens.read();
     if (stored === null) {
-      await endSession();
+      await commit(expected, () => tokens.clear(), signedOut);
       return null;
     }
-    return refreshWith(stored, true);
+    return refreshWith(stored, true, expected);
   };
 
   return {
     getState: () => state,
+    getAccountScope: () => (state.status === 'signedIn' ? accountScope : null),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -95,32 +123,52 @@ export function createSessionManager({ api, tokens }: Dependencies): SessionMana
     getAccessToken: () => state.accessToken,
 
     restore: async () => {
+      const expected = generation;
       setState({ status: 'restoring', accessToken: null });
       try {
         const stored = await tokens.read();
+        if (generation !== expected) return;
         if (stored === null) {
-          setState({ status: 'signedOut', accessToken: null });
+          setState(signedOut);
           return;
         }
-        await refreshWith(stored, true);
+        await refreshWith(stored, true, expected);
       } catch (error) {
+        if (generation !== expected) return;
         logger.warn('Could not resume the session', { reason: toAppError(error).kind });
         setState({ status: 'unavailable', accessToken: null });
       }
     },
 
     signIn: async (credentials) => {
+      const expected = generation;
       const pair = await api.createSession(credentials);
-      await tokens.write(pair.refreshToken);
-      setState({ status: 'signedIn', accessToken: pair.accessToken });
+      if (generation !== expected) return;
+      const next = ++generation;
+      try {
+        await commit(next, () => tokens.write(pair.refreshToken), {
+          status: 'signedIn',
+          accessToken: pair.accessToken,
+        });
+      } catch (error) {
+        if (generation === next) generation = expected;
+        throw error;
+      }
     },
 
     signOut: async () => {
-      const refreshToken = await tokens.read();
-      await endSession();
-      if (refreshToken === null) return;
+      const previous: { token?: string | null } = {};
+      const saved = await commit(
+        ++generation,
+        async () => {
+          previous.token = await tokens.read();
+          await tokens.clear();
+        },
+        signedOut,
+      );
+      if (!saved || !previous.token) return;
       try {
-        await api.revokeSession(refreshToken);
+        await api.revokeSession(previous.token);
       } catch (error) {
         // Local sign-out already happened; the token family expires on its own.
         logger.warn('Could not revoke the session on the server', {
@@ -130,14 +178,18 @@ export function createSessionManager({ api, tokens }: Dependencies): SessionMana
     },
 
     refreshAfterUnauthorized: (rejectedToken) => {
+      if (accountScope !== generation) return Promise.resolve(null);
       if (state.accessToken !== null && state.accessToken !== rejectedToken) {
         // A refresh already completed after this request was sent.
         return Promise.resolve(state.accessToken);
       }
-      inflightRefresh ??= runRefresh().finally(() => {
-        inflightRefresh = null;
+      const expected = generation;
+      if (inflightRefresh?.generation === expected) return inflightRefresh.promise;
+      const promise = runRefresh(expected).finally(() => {
+        if (inflightRefresh?.generation === expected) inflightRefresh = null;
       });
-      return inflightRefresh;
+      inflightRefresh = { generation: expected, promise };
+      return promise;
     },
   };
 }

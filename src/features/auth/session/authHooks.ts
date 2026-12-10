@@ -1,6 +1,7 @@
 import { AxiosHeaders } from 'axios';
 
 import type { HttpHooks } from '@/core/http';
+import { AppError } from '@/core/errors';
 
 import { AUTH_ERROR_CODES } from '../api/types';
 import type { SessionManager } from './sessionManager';
@@ -9,6 +10,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** Set on the single retry after a refresh, so a second 401 is not retried again. */
     authRetried?: boolean;
+    /** Local account identity attached by the private client on first send. */
+    authScope?: number | null;
   }
 }
 
@@ -25,6 +28,14 @@ function bearerToken(headers: AxiosHeaders): string | null {
 export function createAuthHooks(session: SessionManager): HttpHooks {
   return {
     onRequest(config) {
+      const scope = session.getAccountScope();
+      if (config.authScope !== undefined && config.authScope !== scope) {
+        throw new AppError({
+          kind: 'cancelled',
+          message: 'The account changed before the request',
+        });
+      }
+      config.authScope = scope;
       const token = session.getAccessToken();
       if (token !== null && !config.headers.has('Authorization')) {
         config.headers.set('Authorization', `Bearer ${token}`);
@@ -35,8 +46,9 @@ export function createAuthHooks(session: SessionManager): HttpHooks {
     async onResponseError(error, retry) {
       const { config, response } = error;
       const code = (response?.data as { code?: unknown } | undefined)?.code;
+      if (!config) throw error;
       if (
-        !config ||
+        config.authScope !== session.getAccountScope() ||
         config.authRetried === true ||
         response?.status !== 401 ||
         code !== AUTH_ERROR_CODES.accessTokenInvalid
@@ -47,7 +59,7 @@ export function createAuthHooks(session: SessionManager): HttpHooks {
       if (rejected === null) throw error;
 
       const fresh = await session.refreshAfterUnauthorized(rejected);
-      if (fresh === null) throw error;
+      if (fresh === null || config.authScope !== session.getAccountScope()) throw error;
 
       // Copy: the failed request's config must not change (AxiosHeaders.from reuses instances).
       const headers = new AxiosHeaders(config.headers.toJSON());

@@ -1,6 +1,7 @@
 // Mocks replace native modules only (the process boundary); app code runs for real.
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import mockSafeAreaContext from 'react-native-safe-area-context/jest/mock';
+import { View as MockView } from 'react-native';
 
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
@@ -36,3 +37,19 @@ jest.mock('expo-splash-screen', () => ({
 
 // Supplies fixed safe-area metrics; the native provider renders nothing until it measures.
 jest.mock('react-native-safe-area-context', () => mockSafeAreaContext);
+
+jest.mock('@react-native-community/netinfo', () =>
+  jest.requireActual<object>('@react-native-community/netinfo/jest/netinfo-mock'),
+);
+
+jest.mock('react-native-keyboard-controller', () =>
+  jest.requireActual<object>('react-native-keyboard-controller/jest'),
+);
+
+// Gesture Handler 3 installs native UI-runtime bindings that do not run on the Jest JS runtime.
+jest.mock('react-native-gesture-handler', () => ({ GestureHandlerRootView: MockView }));
+
+jest.mock('expo-font', () => ({
+  loadAsync: jest.fn(() => Promise.resolve()),
+  isLoaded: jest.fn(() => true),
+}));

@@ -7,13 +7,7 @@ import tr from './i18n/tr.json';
 export type SettingsResources = typeof en;
 
 export { SettingsScreen } from './screens/SettingsScreen';
-export {
-  DEFAULT_PREFERENCES,
-  useLanguagePreference,
-  useSettingsStore,
-  useThemePreference,
-  type Preferences,
-} from './store';
+export { DEFAULT_PREFERENCES, useSettingsStore, useThemePreference } from './store';
 export { useApplyLanguage } from './useApplyLanguage';
 
 export const settingsTranslations: FeatureTranslations = {

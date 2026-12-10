@@ -2,8 +2,8 @@ import { Text as NativeText, type TextProps } from 'react-native';
 
 import { useTheme, type Theme } from '@/core/theme';
 
-export type TextVariant = keyof Theme['typography'];
-export type TextTone = 'default' | 'muted' | 'danger' | 'success';
+type TextVariant = keyof Theme['typography'];
+type TextTone = 'default' | 'muted' | 'danger' | 'success';
 
 interface Props extends TextProps {
   variant?: TextVariant;

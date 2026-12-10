@@ -1,25 +1,53 @@
-// Release builds block cleartext HTTP (the Android default). End-to-end builds talk to local HTTP
-// servers (for example the auth stub), so they opt in explicitly:
-//
-//   ./gradlew assembleRelease -PAPP_E2E_ALLOW_CLEARTEXT=true   (or the same environment variable)
-//
-// Without the flag the manifest value is "false", as before. Debug builds already allow
-// cleartext through their own manifest (tools:replace).
+// Only the explicitly enabled, local/CI E2E APK can use cleartext. The store
+// release variant keeps the default false even if the test flag is present.
 const { withAndroidManifest, withAppBuildGradle } = require('expo/config-plugins');
 
 const MARKER = '// @tamson/e2e-cleartext';
 const PLACEHOLDER = `        ${MARKER}
-        manifestPlaceholders['usesCleartextTraffic'] =
-            ((findProperty('APP_E2E_ALLOW_CLEARTEXT') ?: System.getenv('APP_E2E_ALLOW_CLEARTEXT')) == 'true').toString()
+        manifestPlaceholders['usesCleartextTraffic'] = 'false'
+`;
+const E2E_BUILD_TYPE = `        e2e {
+            initWith release
+            matchingFallbacks = ['release']
+            manifestPlaceholders['usesCleartextTraffic'] = 'true'
+        }
+`;
+const E2E_GUARD = `
+androidComponents {
+    beforeVariants(selector().withBuildType('e2e')) { variant ->
+        variant.enable = System.getenv('EXPO_PUBLIC_APP_ENV') == 'development' &&
+            (findProperty('APP_E2E_ALLOW_CLEARTEXT') ?: System.getenv('APP_E2E_ALLOW_CLEARTEXT')) == 'true' &&
+            !System.getenv('EAS_BUILD') && !System.getenv('EAS_BUILD_PROFILE')
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { task ->
+        task.project == project && task.name ==~ /(bundle|sign|publish)E2e.*/
+    }) {
+        throw new GradleException('The cleartext E2E variant supports local APKs only.')
+    }
+}
 `;
 
 function applyCleartextPlaceholder(contents) {
   if (contents.includes(MARKER)) return contents;
   const defaultConfig = /^(\s*defaultConfig \{\n)/m;
-  if (!defaultConfig.test(contents)) {
-    throw new Error('with-e2e-cleartext: could not find defaultConfig in android/app/build.gradle');
+  const endOfBuildTypes = /(^ {4}\})(\n {4}packagingOptions \{)/m;
+  const endOfAndroid = /(^\})(\n\ndependencies \{)/m;
+  for (const [section, pattern] of [
+    ['defaultConfig', defaultConfig],
+    ['end of buildTypes', endOfBuildTypes],
+    ['end of android', endOfAndroid],
+  ]) {
+    if (!pattern.test(contents)) {
+      throw new Error(`with-e2e-cleartext: could not find ${section} in android/app/build.gradle`);
+    }
   }
-  return contents.replace(defaultConfig, `$1${PLACEHOLDER}`);
+  return contents
+    .replace(defaultConfig, `$1${PLACEHOLDER}`)
+    .replace(endOfBuildTypes, `${E2E_BUILD_TYPE}$1$2`)
+    .replace(endOfAndroid, `$1\n${E2E_GUARD.trimEnd()}$2`);
 }
 
 module.exports = function withE2eCleartext(config) {

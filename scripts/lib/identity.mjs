@@ -2,7 +2,7 @@
 // validation rules"). A common subset that is valid on both iOS and Android.
 
 /** Java and Kotlin keywords (hard and soft) that cannot be a package segment. */
-export const RESERVED_SEGMENTS = new Set([
+const RESERVED_SEGMENTS = new Set([
   // Java
   'abstract',
   'assert',
@@ -74,7 +74,7 @@ export const RESERVED_SEGMENTS = new Set([
   'when',
 ]);
 
-export const RESERVED_SCHEMES = new Set([
+const RESERVED_SCHEMES = new Set([
   'http',
   'https',
   'mailto',

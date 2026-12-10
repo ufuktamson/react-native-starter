@@ -8,7 +8,7 @@ import { createI18n, type Language } from '@/core/i18n';
 import { ThemeProvider, type ThemePreference } from '@/core/theme';
 import { featureTranslations } from '@/app/features';
 
-export const safeAreaMetrics = {
+const safeAreaMetrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
@@ -17,7 +17,7 @@ export function createTestI18n(language: Language = 'en') {
   return createI18n(featureTranslations, language);
 }
 
-export function createTestQueryClient() {
+function createTestQueryClient() {
   return new QueryClient({
     // gcTime Infinity schedules no garbage-collection timers that would outlive the test.
     defaultOptions: {

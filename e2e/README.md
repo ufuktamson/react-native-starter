@@ -1,6 +1,6 @@
 # End-to-end flows
 
-[Maestro](https://maestro.dev) flows for the smoke paths. They run against a **Release** build with
+[Maestro](https://maestro.dev) flows for the smoke paths. They run against a **Release** iOS build or a release-mode Android **E2E** APK with
 the JavaScript bundle embedded, so no Metro server is needed.
 
 - `flows/launch.yaml`: the app starts offline and shows the home screen.
@@ -14,9 +14,8 @@ the JavaScript bundle embedded, so no Metro server is needed.
 # iOS simulator (no signing needed)
 EXPO_PUBLIC_APP_ENV=development npx expo run:ios --configuration Release
 
-# Android emulator: release builds need a signing key (docs/release-signing.md), and
-# APP_E2E_ALLOW_CLEARTEXT lets this build reach local HTTP servers (never set it for store builds)
-EXPO_PUBLIC_APP_ENV=development APP_E2E_ALLOW_CLEARTEXT=true npx expo run:android --variant release
+# Android emulator: configure a disposable signing key (docs/release-signing.md).
+EXPO_PUBLIC_APP_ENV=development APP_E2E_ALLOW_CLEARTEXT=true npx expo run:android --variant e2e
 
 npm run auth:stub &   # @module auth
 npm run test:e2e

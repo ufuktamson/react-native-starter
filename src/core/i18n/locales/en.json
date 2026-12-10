@@ -17,5 +17,6 @@
     "development": "Development",
     "preview": "Preview",
     "production": "Production"
-  }
+  },
+  "offline": "You’re offline. Network reads resume when you reconnect."
 }

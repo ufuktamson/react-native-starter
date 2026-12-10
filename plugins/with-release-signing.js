@@ -19,7 +19,7 @@ def releaseSigningComplete = releaseSigning.every { it.value }
 
 gradle.taskGraph.whenReady { graph ->
     def releaseRequested = graph.allTasks.any { task ->
-        task.project == project && (task.name ==~ /(assemble|bundle|package|install)Release.*/ || task.name == 'signReleaseBundle')
+        task.project == project && (task.name ==~ /(assemble|bundle|package|install)(Release|E2e).*/ || task.name == 'signReleaseBundle')
     }
     if (!releaseRequested) return
     def missing = releaseSigning.findAll { !it.value }.collect { it.key }

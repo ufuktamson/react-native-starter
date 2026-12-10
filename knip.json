@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/**/*.test.mjs", "plugins/**/*.test.mjs"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "plugins/**/*.js"],
+  "expo": true,
+  "react-native": true,
+  "ignoreDependencies": ["expo-updates"]
+}

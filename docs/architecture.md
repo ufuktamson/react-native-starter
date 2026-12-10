@@ -92,3 +92,20 @@ prebuild there, compares, and removes the worktree; your working tree is never m
   the check compares `HEAD`.
 
 <!-- @setup:end -->
+
+## Core native UI and startup
+
+The root mounts Gesture Handler, Safe Area and Keyboard Controller providers. Home, sign-in and
+registration opt into the keyboard-aware screen container. The local note preview exercises React
+Hook Form, Yup and a bundled Atkinson Hyperlegible font ([OFL](../assets/fonts/OFL.txt)). Startup
+loads the bundled font alongside persisted preferences before dismissing the splash. A timeout or
+font error falls back to the system typeface. The root error recovery screen also dismisses the
+splash if navigation never mounts. The app uses `react-error-boundary` as its only error boundary
+and keeps the existing recovery UI and reporting hook through a small adapter.
+
+NetInfo feeds Query's online manager and the accessible offline banner. AppState continues to
+manage foreground focus. Cached reads stay available offline and paused reads resume on reconnect.
+Queries retry transient network, timeout and selected server errors at most twice. Mutations run
+once without an automatic reconnect queue. Current-user reads use a local account scope and
+cancel when that session changes. The SVG status icon is defined in JSX. `AppImage` uses Expo
+Image with memory-and-disk caching and explicit labels for meaningful images.

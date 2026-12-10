@@ -4,7 +4,7 @@ import { useTheme } from '@/core/theme';
 
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 interface Props extends Omit<PressableProps, 'children' | 'style'> {
   label: string;

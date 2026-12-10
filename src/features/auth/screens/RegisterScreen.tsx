@@ -24,12 +24,13 @@ export function RegisterScreen() {
     key === undefined ? undefined : t(key as ValidationMessageKey);
 
   return (
-    <Screen testID="register-screen">
+    <Screen testID="register-screen" keyboardAware>
       <Controller
         control={control}
         name="displayName"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('auth:fields.displayName')}
             testID="register-display-name"
             value={field.value}
@@ -46,6 +47,7 @@ export function RegisterScreen() {
         name="email"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('auth:fields.email')}
             testID="register-email"
             value={field.value}
@@ -64,6 +66,7 @@ export function RegisterScreen() {
         name="password"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('auth:fields.password')}
             hint={t('auth:register.passwordHint')}
             testID="register-password"

@@ -3,7 +3,7 @@ import { isAxiosError, isCancel } from 'axios';
 import { AppError, type FieldError } from '@/core/errors';
 
 /** RFC 9457 Problem Details as returned by the Tamson API starters. */
-export interface ProblemDetails {
+interface ProblemDetails {
   type?: string;
   title?: string;
   status?: number;

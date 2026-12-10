@@ -28,13 +28,14 @@ export function SignInScreen() {
   });
 
   return (
-    <Screen testID="sign-in-screen">
+    <Screen testID="sign-in-screen" keyboardAware>
       <Text tone="muted">{t('auth:signIn.description')}</Text>
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('auth:fields.email')}
             testID="sign-in-email"
             value={field.value}
@@ -54,6 +55,7 @@ export function SignInScreen() {
         name="password"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('auth:fields.password')}
             testID="sign-in-password"
             value={field.value}

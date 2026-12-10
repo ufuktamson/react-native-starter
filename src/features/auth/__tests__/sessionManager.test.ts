@@ -101,6 +101,28 @@ describe('restore', () => {
 });
 
 describe('refresh after 401 ACCESS_TOKEN_INVALID', () => {
+  it('discards an in-flight refresh after the account changes', async () => {
+    const { session, api, tokens } = await signedInSession();
+    const started = deferred<boolean>();
+    const pending = deferred<TokenPair>();
+    api.refreshSession.mockImplementationOnce(() => {
+      started.resolve(true);
+      return pending.promise;
+    });
+    const originalScope = session.getAccountScope();
+    const refresh = session.refreshAfterUnauthorized('access-initial');
+    await started.promise;
+
+    api.createSession.mockResolvedValueOnce(tokenPair('replacement'));
+    await session.signIn({ email: 'grace@example.com', password: 'test-only' });
+    pending.resolve(tokenPair('obsolete'));
+
+    await expect(refresh).resolves.toBeNull();
+    expect(session.getAccountScope()).not.toBe(originalScope);
+    expect(session.getAccessToken()).toBe('access-replacement');
+    expect(tokens.current()).toBe('refresh-replacement');
+  });
+
   it('runs exactly one refresh for concurrent callers (single flight)', async () => {
     const { session, api, tokens } = await signedInSession();
     const pending = deferred<TokenPair>();

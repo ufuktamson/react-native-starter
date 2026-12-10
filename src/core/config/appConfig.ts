@@ -2,7 +2,7 @@ import { object, string } from 'yup';
 
 import { emptyToUndefined, parseConfig } from './parseConfig';
 
-export const APP_ENVS = ['development', 'preview', 'production'] as const;
+const APP_ENVS = ['development', 'preview', 'production'] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 const appConfigSchema = object({

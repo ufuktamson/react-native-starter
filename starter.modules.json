@@ -36,7 +36,7 @@
         "docs/adr/0003-local-auth-stub-server.md",
         "docs/adr/0005-hand-written-contract-types-with-a-contract-test.md"
       ],
-      "packages": ["expo-secure-store", "react-hook-form", "@hookform/resolvers"],
+      "packages": ["expo-secure-store"],
       "scripts": ["auth:stub"],
       "env": ["EXPO_PUBLIC_API_URL"],
       "configPlugins": ["expo-secure-store"],

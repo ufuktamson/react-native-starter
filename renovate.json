@@ -43,7 +43,11 @@
         "react-native-safe-area-context",
         "react-native-screens",
         "@react-native-async-storage/async-storage",
-        "@types/react"
+        "@types/react",
+        "@react-native-community/netinfo",
+        "react-native-gesture-handler",
+        "react-native-keyboard-controller",
+        "react-native-svg"
       ],
       "enabled": false
     },

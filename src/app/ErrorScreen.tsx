@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,10 @@ export function ErrorScreen({ onRetry }: Props) {
   const { t } = useTranslation('common');
   const { colors, spacing } = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      onLayout={() => void SplashScreen.hideAsync()}
+    >
       <View
         style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg }}
         testID="error-screen"

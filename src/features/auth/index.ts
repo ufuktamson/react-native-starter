@@ -7,12 +7,11 @@ import tr from './i18n/tr.json';
 export type AuthResources = typeof en;
 
 export { AccountSection } from './components/AccountSection';
-export { AuthProvider, useAuthServices, type AuthServices } from './AuthProvider';
-export { useCurrentUser, useIsSignedIn, useIsSignedOut, useSessionStatus } from './hooks';
+export { AuthProvider } from './AuthProvider';
+export { useIsSignedIn, useIsSignedOut } from './hooks';
 export { AccountScreen } from './screens/AccountScreen';
 export { RegisterScreen } from './screens/RegisterScreen';
 export { SignInScreen } from './screens/SignInScreen';
-export { createAuthHooks } from './session/authHooks';
 
 export const authTranslations: FeatureTranslations = {
   namespace: 'auth',

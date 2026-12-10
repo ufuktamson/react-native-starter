@@ -18,12 +18,12 @@ export const useIsSignedIn = () => useSessionStatus() === 'signedIn';
 export const useIsSignedOut = () => useSessionStatus() === 'signedOut';
 
 export function useCurrentUser() {
-  const { http } = useAuthServices();
-  const signedIn = useIsSignedIn();
+  const { http, session } = useAuthServices();
+  const scope = useSyncExternalStore(session.subscribe, session.getAccountScope);
   return useQuery({
-    queryKey: [...AUTH_QUERY_KEY, 'me'],
-    queryFn: () => getCurrentUser(http),
-    enabled: signedIn,
+    queryKey: [...AUTH_QUERY_KEY, scope, 'me'],
+    queryFn: ({ signal }) => getCurrentUser(http, signal),
+    enabled: scope !== null,
   });
 }
 

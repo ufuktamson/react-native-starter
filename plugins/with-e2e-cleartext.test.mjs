@@ -10,20 +10,40 @@ const GRADLE = `android {
     defaultConfig {
         applicationId 'x.y'
     }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+    packagingOptions {
+    }
+}
+
+dependencies {
 }
 `;
 
+function checkGuard(gradle) {
+  assert.match(
+    gradle,
+    /defaultConfig \{\s*\/\/ @tamson\/e2e-cleartext\s*manifestPlaceholders\['usesCleartextTraffic'\] = 'false'/,
+  );
+  assert.match(
+    gradle,
+    /e2e \{\s*initWith release\s*matchingFallbacks = \['release'\]\s*manifestPlaceholders\['usesCleartextTraffic'\] = 'true'/,
+  );
+  assert.equal(gradle.match(/\['usesCleartextTraffic'\] = 'true'/g)?.length, 1);
+  assert.match(gradle, /beforeVariants\(selector\(\)\.withBuildType\('e2e'\)\)/);
+  assert.match(
+    gradle,
+    /variant\.enable = System\.getenv\('EXPO_PUBLIC_APP_ENV'\) == 'development' &&\s*\(findProperty\('APP_E2E_ALLOW_CLEARTEXT'\) \?: System\.getenv\('APP_E2E_ALLOW_CLEARTEXT'\)\) == 'true' &&\s*!System\.getenv\('EAS_BUILD'\) && !System\.getenv\('EAS_BUILD_PROFILE'\)/,
+  );
+  assert.match(gradle, /task\.name ==~ \/\(bundle\|sign\|publish\)E2e\.\*\//);
+}
+
 describe('with-e2e-cleartext', () => {
-  it('derives the manifest placeholder from an explicit opt-in flag, false otherwise', () => {
-    const result = applyCleartextPlaceholder(GRADLE);
-    assert.match(
-      result,
-      /defaultConfig \{\n\s*\/\/ @tamson\/e2e-cleartext\n\s*manifestPlaceholders\['usesCleartextTraffic'\]/,
-    );
-    assert.match(
-      result,
-      /findProperty\('APP_E2E_ALLOW_CLEARTEXT'\) \?: System\.getenv\('APP_E2E_ALLOW_CLEARTEXT'\)\) == 'true'/,
-    );
+  it('isolates the active opt-in to the local development E2E APK', () => {
+    checkGuard(applyCleartextPlaceholder(GRADLE));
   });
 
   it('is idempotent and fails loudly without defaultConfig', () => {
@@ -38,7 +58,7 @@ describe('with-e2e-cleartext', () => {
       new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url),
       'utf8',
     );
-    assert.match(gradle, /@tamson\/e2e-cleartext/);
+    checkGuard(gradle);
     assert.match(manifest, /android:usesCleartextTraffic="\$\{usesCleartextTraffic\}"/);
   });
 });

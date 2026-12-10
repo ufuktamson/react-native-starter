@@ -30,9 +30,10 @@ Release tasks (`assembleRelease`, `bundleRelease`, `installRelease`, ...) fail w
 missing (the message names it), when the keystore file does not exist, or when the debug keystore
 or the `androiddebugkey` alias would be used.
 
-Release builds block cleartext HTTP. Only end-to-end test builds set `APP_E2E_ALLOW_CLEARTEXT=true`
-(Gradle property or environment variable, read by `plugins/with-e2e-cleartext.js`) so they can reach
-local HTTP servers; never set it for a store build.
+Store Release builds block cleartext regardless of test flags. A separate E2E APK inherits the
+Release bundle and signing setup. Gradle enables the E2E variant only with
+`EXPO_PUBLIC_APP_ENV=development` and `APP_E2E_ALLOW_CLEARTEXT=true`, and disables it on EAS.
+Gradle rejects bundle and publish tasks for that variant. Use a disposable key for E2E.
 
 ## Verify
 

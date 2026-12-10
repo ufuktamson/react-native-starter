@@ -89,9 +89,9 @@ jobs:
             echo "APP_RELEASE_KEY_ALIAS=e2e"
             echo "APP_RELEASE_KEY_PASSWORD=$password"
           } >> "$GITHUB_ENV"
-      - name: Release build with the bundle embedded
+      - name: E2E APK with the release-mode JS bundle embedded
         working-directory: android
-        run: ./gradlew assembleRelease --console=plain
+        run: ./gradlew assembleE2e --console=plain
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
@@ -117,5 +117,5 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install android/app/build/outputs/apk/release/app-release.apk
+            adb install android/app/build/outputs/apk/e2e/app-e2e.apk
             maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml"

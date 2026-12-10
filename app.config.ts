@@ -46,6 +46,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-localization',
+    'expo-asset',
+    'expo-image',
+    'expo-font',
     'expo-secure-store', // @module auth
     [
       'expo-splash-screen',

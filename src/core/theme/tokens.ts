@@ -1,7 +1,7 @@
 export type ColorScheme = 'light' | 'dark';
 export type ThemePreference = ColorScheme | 'system';
 
-export interface ThemeColors {
+interface ThemeColors {
   background: string;
   surface: string;
   surfaceMuted: string;
@@ -24,10 +24,10 @@ export interface Theme {
   typography: typeof typography;
 }
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 
-export const typography = {
+const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },

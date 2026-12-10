@@ -15,7 +15,7 @@ Primary contract for AI agents and humans in this repository. `CLAUDE.md` import
 | Command                          | Verifies                                                                                | Requires                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `npm ci`                         | Clean install from lockfile                                                             | Node 26.15+ (`.nvmrc`), npm 11             |
-| `npm run validate`               | Format, lint (zero warnings), typecheck, Jest with coverage, Node script tests          | Nothing else                               |
+| `npm run validate`               | Format, lint (zero warnings), typecheck, Knip, Jest with coverage, Node script tests    | Nothing else                               |
 | `npm run ios`                    | iOS debug build, installed on a simulator, Metro started                                | macOS, Xcode 27, CocoaPods (`pod install`) |
 | `npm run android`                | Android debug build on an emulator, Metro started                                       | JDK 17, Android SDK 37, Build-Tools 37.0.0 |
 | `npm run test:e2e`               | Maestro smoke flows against an installed Release build ([e2e/README.md](e2e/README.md)) | Maestro, simulator or emulator             |
@@ -34,7 +34,8 @@ Starter only (removed by `npm run init`): `npm run check:native` checks that com
 - `src/app` (composition root) → `src/features/*` → `src/core`. `core` never imports features or app; features never import `app`; features import each other only through their `index.ts`. ESLint (`no-restricted-imports`) enforces this.
 - `process.env` is read only in `src/core/config/` and `src/features/*/config.ts`, with literal `process.env.EXPO_PUBLIC_*` access (Expo inlines only that form). Validate with Yup through `parseConfig`.
 - New code goes into the owning feature; promote to `core` only when a second feature needs it. Register a feature's translations, providers and home sections in `src/app/features.ts`.
-- Server state: TanStack Query. Client state: zustand (persisted with AsyncStorage when needed). Forms: react-hook-form with Yup resolvers (add them with `npx expo install react-hook-form @hookform/resolvers` if `package.json` does not list them). HTTP: `createHttpClient` (errors are always `AppError`).
+- Server state: TanStack Query. Client state: zustand (persisted with AsyncStorage when needed). Core forms use React Hook Form and Yup, including in projects without auth. HTTP: `createHttpClient` (errors are always `AppError`).
+- Query uses NetInfo for connectivity and AppState for focus. Authenticated queries include the active account scope. Mutations never retry or wait for reconnection.
 - Every user-visible string goes through i18next with keys in both `en.json` and `tr.json` (a test checks parity).
 - `ios/` and `android/` are committed and owned by this project. Change them through `app.config.ts` and config plugins in `plugins/` when possible, and never run `expo prebuild --clean` on them without reviewing the diff.
 - Optional modules (recorded in `.starter-kit.json` in generated projects) stay self-contained: code, packages, env variables, docs.

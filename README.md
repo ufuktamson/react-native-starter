@@ -109,6 +109,12 @@ Starter-only scripts, removed by initialization: `npm run init` and `npm run che
 
 <!-- @setup:end -->
 
+## Core examples
+
+Home previews a local note with React Hook Form and Yup. It works offline and without auth. Form
+screens keep the focused field visible with Keyboard Controller. An accessible banner shows when
+network reads are paused. Run `npm run knip` to check dependency and export usage.
+
 ## Configuration
 
 Copy `.env.example` to `.env` when you need to override a value. Variables prefixed with

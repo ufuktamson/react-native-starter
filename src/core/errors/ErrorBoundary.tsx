@@ -1,5 +1,7 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { ErrorBoundary as ReactErrorBoundary } from 'react-error-boundary';
 
+import { toAppError } from './AppError';
 import { reportError } from './reportError';
 
 interface Props {
@@ -8,28 +10,21 @@ interface Props {
   children: ReactNode;
 }
 
-interface State {
-  error: Error | null;
-}
-
-export class ErrorBoundary extends Component<Props, State> {
-  override state: State = { error: null };
-
-  static getDerivedStateFromError(error: Error): State {
-    return { error };
-  }
-
-  override componentDidCatch(error: Error, info: ErrorInfo): void {
-    reportError(error, { source: 'ErrorBoundary', componentStack: info.componentStack });
-  }
-
-  private readonly reset = () => {
-    this.setState({ error: null });
-  };
-
-  override render(): ReactNode {
-    const { error } = this.state;
-    if (error) return this.props.fallback({ error, reset: this.reset });
-    return this.props.children;
-  }
+/** Keep the app's recovery and reporting contract around the library boundary. */
+export function ErrorBoundary({ children, fallback }: Props) {
+  return (
+    <ReactErrorBoundary
+      fallbackRender={({ error, resetErrorBoundary }) =>
+        fallback({
+          error: error instanceof Error ? error : toAppError(error),
+          reset: resetErrorBoundary,
+        })
+      }
+      onError={(error, info) => {
+        reportError(error, { source: 'ErrorBoundary', componentStack: info.componentStack });
+      }}
+    >
+      {children}
+    </ReactErrorBoundary>
+  );
 }

@@ -93,6 +93,9 @@ paths and packages listed in `starter.modules.json` and every line tagged for th
 In a generated project, delete the paths listed under Code, the tagged lines in
 `src/app/features.ts`, `src/app/i18next.d.ts`, `src/app/navigation/RootNavigator.tsx`,
 `app.config.ts` (`expo-secure-store` plugin), `jest.setup.ts`, `src/types/env.d.ts` and
-`.env.example`, then `npm uninstall expo-secure-store react-hook-form @hookform/resolvers`, remove the
+`.env.example`, then `npm uninstall expo-secure-store`, remove the
 `auth:stub` script and apply the native changes (the `expo-secure-store` backup rules in
 `AndroidManifest.xml`).
+
+Forms, reachability and query defaults belong to core. Removing auth keeps React Hook Form,
+Yup and the resolver so the Home note preview stays available.

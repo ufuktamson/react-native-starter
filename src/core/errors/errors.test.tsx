@@ -5,7 +5,7 @@ import { Pressable, Text } from 'react-native';
 import { AppError, isAppError, toAppError } from './AppError';
 import { ErrorBoundary } from './ErrorBoundary';
 import { createLogger, redact } from './logger';
-import { reportError, setErrorReporter } from './reportError';
+import { reportError, setErrorReporter } from './index';
 
 describe('AppError', () => {
   it('classifies 4xx responses as client errors', () => {

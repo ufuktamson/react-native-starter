@@ -1,4 +1,5 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
 
 import { Navigation } from '@/app/navigation/RootNavigator';
 import { createHttpClient } from '@/core/http';
@@ -6,7 +7,7 @@ import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '../test-u
 import { attachFakeServer, problem, type FakeResponse } from '@/test-utils/fakeServer';
 import { renderWithProviders } from '@/test-utils/render';
 
-import { AuthProvider, type AuthServices } from '../AuthProvider';
+import { AUTH_QUERY_KEY, AuthProvider, type AuthServices } from '../AuthProvider';
 import { useRegistrationStore } from '../registration';
 import { createAuthHooks } from '../session/authHooks';
 import { createSessionManager } from '../session/sessionManager';
@@ -145,6 +146,41 @@ describe('registration', () => {
 });
 
 describe('signed-in session', () => {
+  it('clears old account queries on replacement and preserves public queries', async () => {
+    const { services, api, responses } = createServices('refresh-stored');
+    api.refreshSession.mockResolvedValueOnce(tokenPair('first'));
+    const { queryClient } = await renderApp(services);
+    await screen.findByText('Signed in as Ada Lovelace');
+
+    const previousKey = [...AUTH_QUERY_KEY, services.session.getAccountScope(), 'me'];
+    expect(queryClient.getQueryData(previousKey)).toEqual(ada);
+    queryClient.setQueryData(['public'], 'keep');
+    responses.me = () => ({ status: 200, data: { ...ada, id: 'u2', displayName: 'Grace Hopper' } });
+    api.createSession.mockResolvedValueOnce(tokenPair('second'));
+    await act(() => services.session.signIn({ email: 'grace@example.com', password: 'test-only' }));
+
+    expect(await screen.findByText('Signed in as Grace Hopper')).toBeOnTheScreen();
+    expect(queryClient.getQueryState(previousKey)).toBeUndefined();
+    expect(queryClient.getQueryData(['public'])).toBe('keep');
+  });
+
+  it('resumes a previously unavailable session when connectivity returns', async () => {
+    const { services, api } = createServices('refresh-stored');
+    api.refreshSession.mockRejectedValueOnce(authError(503, 'INTERNAL_ERROR'));
+    api.refreshSession.mockResolvedValueOnce(tokenPair('reconnected'));
+    onlineManager.setOnline(false);
+    try {
+      await renderApp(services);
+      await screen.findByRole('button', { name: 'Try again' });
+    } finally {
+      await act(() => {
+        onlineManager.setOnline(true);
+      });
+    }
+    expect(await screen.findByText('Signed in as Ada Lovelace')).toBeOnTheScreen();
+    expect(api.refreshSession).toHaveBeenCalledTimes(2);
+  });
+
   it('resumes a stored session at startup and signs out with revocation', async () => {
     const { services, api, tokens } = createServices('refresh-stored');
     api.refreshSession.mockResolvedValueOnce(tokenPair('resumed'));

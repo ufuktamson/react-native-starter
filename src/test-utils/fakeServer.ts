@@ -65,6 +65,3 @@ export function problem(status: number, code: string, extra: Record<string, unkn
     headers: { 'content-type': 'application/problem+json' },
   };
 }
-
-/** Resolves after pending promise callbacks have run. */
-export const flushPromises = () => new Promise<void>((resolve) => setImmediate(resolve));

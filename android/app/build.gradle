@@ -93,7 +93,7 @@ def releaseSigningComplete = releaseSigning.every { it.value }
 
 gradle.taskGraph.whenReady { graph ->
     def releaseRequested = graph.allTasks.any { task ->
-        task.project == project && (task.name ==~ /(assemble|bundle|package|install)Release.*/ || task.name == 'signReleaseBundle')
+        task.project == project && (task.name ==~ /(assemble|bundle|package|install)(Release|E2e).*/ || task.name == 'signReleaseBundle')
     }
     if (!releaseRequested) return
     def missing = releaseSigning.findAll { !it.value }.collect { it.key }
@@ -120,8 +120,7 @@ android {
     namespace 'com.example.reactnativestarter'
     defaultConfig {
         // @tamson/e2e-cleartext
-        manifestPlaceholders['usesCleartextTraffic'] =
-            ((findProperty('APP_E2E_ALLOW_CLEARTEXT') ?: System.getenv('APP_E2E_ALLOW_CLEARTEXT')) == 'true').toString()
+        manifestPlaceholders['usesCleartextTraffic'] = 'false'
         applicationId 'com.example.reactnativestarter'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -161,6 +160,11 @@ android {
             def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
             crunchPngs enablePngCrunchInRelease.toBoolean()
         }
+        e2e {
+            initWith release
+            matchingFallbacks = ['release']
+            manifestPlaceholders['usesCleartextTraffic'] = 'true'
+        }
     }
     packagingOptions {
         jniLibs {
@@ -190,6 +194,22 @@ android {
         options.each {
             android.packagingOptions[prop] += it
         }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType('e2e')) { variant ->
+        variant.enable = System.getenv('EXPO_PUBLIC_APP_ENV') == 'development' &&
+            (findProperty('APP_E2E_ALLOW_CLEARTEXT') ?: System.getenv('APP_E2E_ALLOW_CLEARTEXT')) == 'true' &&
+            !System.getenv('EAS_BUILD') && !System.getenv('EAS_BUILD_PROFILE')
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { task ->
+        task.project == project && task.name ==~ /(bundle|sign|publish)E2e.*/
+    }) {
+        throw new GradleException('The cleartext E2E variant supports local APKs only.')
     }
 }
 

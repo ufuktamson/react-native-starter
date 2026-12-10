@@ -75,7 +75,7 @@ const RootStack = createNativeStackNavigator({
   },
 });
 
-export type RootStackParamList = StaticParamList<typeof RootStack>;
+type RootStackParamList = StaticParamList<typeof RootStack>;
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
