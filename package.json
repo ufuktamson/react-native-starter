@@ -21,11 +21,12 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:e2e": "maestro test e2e/flows",
-    "validate": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "validate": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run test:scripts",
     "check:native": "node scripts/check-native-drift.mjs",
     "init": "node scripts/init-project.mjs",
     "app:version": "node scripts/app-version.mjs",
-    "auth:stub": "node scripts/auth-stub-server.mjs"
+    "auth:stub": "node scripts/auth-stub-server.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\""
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
