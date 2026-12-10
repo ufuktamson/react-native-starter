@@ -3,7 +3,7 @@ import type { i18n as I18n } from 'i18next';
 import { reportError } from '@/core/errors';
 import { resolveLanguage } from '@/core/i18n';
 import { waitForHydration } from '@/core/storage';
-import { loadAppFonts } from '@/core/theme/fonts';
+import { loadAppFonts } from '@/core/theme';
 import { useSettingsStore } from '@/features/settings';
 
 /** Upper bound for storage and fonts so an unavailable resource cannot keep the splash forever. */

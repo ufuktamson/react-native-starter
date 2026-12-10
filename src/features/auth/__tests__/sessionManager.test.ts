@@ -25,6 +25,71 @@ async function signedInSession() {
 }
 
 describe('sign in', () => {
+  it('revokes a sign-in response that arrives after sign-out', async () => {
+    const api = fakeAuthApi();
+    const tokens = memoryTokenStorage();
+    const session = createSessionManager({ api, tokens });
+    const pending = deferred<TokenPair>();
+    api.createSession.mockReturnValueOnce(pending.promise);
+
+    const signingIn = session.signIn({ email: 'ada@example.com', password: 'test-only' });
+    await session.signOut();
+    pending.resolve(tokenPair('discarded'));
+    await signingIn;
+
+    expect(api.revokeSession.mock.calls).toEqual([['refresh-discarded']]);
+    expect(session.getState()).toEqual({ status: 'signedOut', accessToken: null });
+    expect(tokens.current()).toBeNull();
+  });
+
+  it('keeps the replacement account when revoking a discarded sign-in fails', async () => {
+    const api = fakeAuthApi();
+    const tokens = memoryTokenStorage();
+    const session = createSessionManager({ api, tokens });
+    const pending = deferred<TokenPair>();
+    api.createSession.mockReturnValueOnce(pending.promise);
+    api.createSession.mockResolvedValueOnce(tokenPair('replacement'));
+    api.revokeSession.mockRejectedValueOnce(new AppError({ kind: 'network', message: 'down' }));
+
+    const signingIn = session.signIn({ email: 'ada@example.com', password: 'test-only' });
+    await session.signOut();
+    await session.signIn({ email: 'grace@example.com', password: 'test-only' });
+    const scope = session.getAccountScope();
+    pending.resolve(tokenPair('discarded'));
+    await signingIn;
+
+    expect(api.revokeSession.mock.calls).toEqual([['refresh-discarded']]);
+    expect(session.getAccountScope()).toBe(scope);
+    expect(session.getAccessToken()).toBe('access-replacement');
+    expect(tokens.current()).toBe('refresh-replacement');
+  });
+
+  it('revokes both discarded and prior sessions when sign-out overtakes a storage write', async () => {
+    const { api, tokens, session } = await signedInSession();
+    const writeStarted = deferred<boolean>();
+    const writeMayFinish = deferred<boolean>();
+    const writeToken = tokens.write;
+    jest.spyOn(tokens, 'write').mockImplementationOnce(async (token) => {
+      writeStarted.resolve(true);
+      await writeMayFinish.promise;
+      await writeToken(token);
+    });
+    api.createSession.mockResolvedValueOnce(tokenPair('discarded'));
+    const signingIn = session.signIn({ email: 'grace@example.com', password: 'test-only' });
+    await writeStarted.promise;
+
+    const signingOut = session.signOut();
+    writeMayFinish.resolve(true);
+    await Promise.all([signingIn, signingOut]);
+
+    expect(api.revokeSession.mock.calls.flat().sort()).toEqual([
+      'refresh-discarded',
+      'refresh-initial',
+    ]);
+    expect(session.getState()).toEqual({ status: 'signedOut', accessToken: null });
+    expect(tokens.current()).toBeNull();
+  });
+
   it('keeps the access token in memory and the refresh token in secure storage', async () => {
     const { session, tokens, api } = await signedInSession();
 

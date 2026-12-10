@@ -38,12 +38,29 @@ function checkGuard(gradle) {
     gradle,
     /variant\.enable = System\.getenv\('EXPO_PUBLIC_APP_ENV'\) == 'development' &&\s*\(findProperty\('APP_E2E_ALLOW_CLEARTEXT'\) \?: System\.getenv\('APP_E2E_ALLOW_CLEARTEXT'\)\) == 'true' &&\s*!System\.getenv\('EAS_BUILD'\) && !System\.getenv\('EAS_BUILD_PROFILE'\)/,
   );
-  assert.match(gradle, /task\.name ==~ \/\(bundle\|sign\|publish\)E2e\.\*\//);
+}
+
+function checkBlockedTasks(gradle) {
+  const names = gradle.match(/def blockedE2eTasks = \[([^\]]+)\]/)?.[1] ?? '';
+  const blocked = [...names.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.match(gradle, /task\.project == project && task\.name in blockedE2eTasks/);
+  assert.deepEqual(blocked.sort(), [
+    'bundleE2e',
+    'packageE2eBundle',
+    'publishE2e',
+    'publishE2eApk',
+    'publishE2eBundle',
+    'signE2eBundle',
+  ]);
 }
 
 describe('with-e2e-cleartext', () => {
   it('isolates the active opt-in to the local development E2E APK', () => {
     checkGuard(applyCleartextPlaceholder(GRADLE));
+  });
+
+  it('blocks bundle and publication tasks while allowing APK assembly helpers', () => {
+    checkBlockedTasks(applyCleartextPlaceholder(GRADLE));
   });
 
   it('is idempotent and fails loudly without defaultConfig', () => {
@@ -59,6 +76,7 @@ describe('with-e2e-cleartext', () => {
       'utf8',
     );
     checkGuard(gradle);
+    checkBlockedTasks(gradle);
     assert.match(manifest, /android:usesCleartextTraffic="\$\{usesCleartextTraffic\}"/);
   });
 });

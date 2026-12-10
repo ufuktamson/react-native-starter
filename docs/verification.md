@@ -12,8 +12,8 @@ Evidence for the Phase 1 acceptance checks (engineering-standards
 **PASS** = run on this machine and passed. **DEFERRED** = not run; no result is claimed.
 **NOT RUN ON GITHUB** = no remote exists until Phase 5.
 
-Acceptance ran at `7db1505`. The commit that adds this record also rewords one `AGENTS.md` line;
-no code, configuration or native file changed after the acceptance run.
+Initial acceptance ran at `7db1505`. The original record was added without a code,
+configuration or native-file change. The later sections identify subsequent verification runs.
 
 ## Summary
 
@@ -167,14 +167,14 @@ check:native`, minimal-profile initialization, `pod install` and the iOS debug b
 Fresh clone of `f311564` on this machine (warm npm and CocoaPods caches, empty Xcode derived data):
 `npm ci` 6 s, `pod install` 22 s, iOS debug build 95 s; 123 s in total.
 
-## Security
+## Security (initial implementation snapshot)
 
 - `npm audit --omit=dev --audit-level=high`: exit 0 (3 moderate production entries, see below).
 - `npm audit`: 22 moderate, 0 high, 0 critical. Five advisories in `minimatch`
   (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) and `glob` (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c,
   GHSA-c6wh-w8c3-cv3g) through `expo` → `@expo/fingerprint` and Jest → `test-exclude`; Node-side
-  tooling only; no fix within range; no overrides. Recorded in the engineering-standards
-  compatibility baseline.
+  tooling only at that snapshot; no overrides. This predates the SVG dependency. See the
+  [current advisory record](dependencies.md#advisory-reachability).
 - `npm audit signatures`: 1202 packages with verified registry signatures, 347 with verified
   attestations.
 - `docker run ghcr.io/gitleaks/gitleaks:v8.30.1 git`: 9 commits scanned, no leaks found.
@@ -200,3 +200,34 @@ Tests cover offline reads resuming on reconnect, account cache isolation and lat
 handling, optional auth session recovery, the core form, and error recovery. Android builds,
 APK/AAB signing, the E2E variant’s on-device behavior, the deferred native deep-link checks,
 and Maestro remain **DEFERRED** (P4/P7). EAS and hosted workflows remain unverified.
+
+## Review remediation (findings 1–3)
+
+The public auth hooks were exercised by a feature query through the real HTTP interceptors.
+Switching accounts removed the first account's cached data, aborted its pending request and
+left the public cache intact. The full validation passed 144 Jest and 93 script tests. Native
+drift and auth-free initialization passed in a disposable checkout. Core forms were retained.
+
+The Android plugin tests check that the E2E guard matches exact app-bundle and publication
+tasks and agrees with the committed native file. Gradle execution remains owner-deferred.
+
+Actionlint passed. The checks job now fetches full history and uses a SHA-pinned Gitleaks
+action. The explicit all-refs Gitleaks scan reported no leaks in the disposable checkout.
+Hosted CI execution remains unverified.
+
+## Final review closure (findings 4–8, 2026-12-10)
+
+- Targeted auth and app tests passed (31 tests). They exercise late sign-in responses, sign-out
+  during a storage write, failed revocation with a replacement account, and offline navigation.
+- Full `npm run validate` passed (148 Jest tests, 93 script tests, 98.55% lines and 92.69% branches).
+  The previously generated minimal checkout retained core forms with auth removed and passed the
+  same gates (72 Jest tests, 18 script tests).
+- The offline layout uses the top safe-area inset once and preserves the navigator across connection
+  changes. Tests verified the inset values, the accessible announcement and route state. Device
+  visuals were not checked for this change.
+- The current lockfile audit reported 25 moderate affected package entries, including 6 with dev
+  dependencies omitted. There were zero high or critical entries, and the high-severity gate
+  passed. See the [current advisory record](dependencies.md#advisory-reachability).
+- Native drift, simulator build, signing-related source checks and workflow lint evidence from
+  earlier snapshots were reused. The remaining changes are JavaScript and documentation. Android
+  execution, APK/AAB signing, device deep links, Maestro, EAS and hosted CI remain deferred or unverified.

@@ -92,8 +92,10 @@ dependencies are checked normally.
 
 ### Advisory reachability
 
-The updated lockfile has 25 moderate npm audit entries (6 with dev dependencies omitted) and no high or critical entries. Of the
-new direct dependencies, only `react-native-svg` is flagged, through `css-select → css-what`
+The final review audit on 2026-12-10 found 25 moderate affected package entries, including 6
+with dev dependencies omitted, and zero high or critical entries. The report contains eight
+distinct advisories, five in the production dependency graph. The SVG chain is
+`react-native-svg@15.16.0 → css-select@5.2.2 → css-what@6.2.2`
 ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
 [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942),
 [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff)).
@@ -104,8 +106,10 @@ The existing `glob` entries
 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
 [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c),
 [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g))
-reach Jest/reporters/coverage via `glob`, `test-exclude` and `babel-plugin-istanbul`.
-`minimatch` is also reachable through `expo → @expo/fingerprint`
+reach Jest reporting and coverage, including
+`test-exclude@7.0.2 → glob@10.5.0 → minimatch@9.0.9`.
+The production dependency graph also contains
+`expo@58.1.2 → @expo/fingerprint@0.22.0 → minimatch@10.2.6`
 ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
 [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)).
 These paths run as Node tooling during local development, CI and Expo fingerprinting. Jest discovers

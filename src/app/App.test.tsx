@@ -2,15 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 import { loadAsync } from 'expo-font';
-import { Linking } from 'react-native';
+import { Linking, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { appIdentity } from '@/core/config';
 import { STORAGE_PREFIX } from '@/core/storage';
 import { themes } from '@/core/theme';
 import { DEFAULT_PREFERENCES, useSettingsStore } from '@/features/settings';
 import { setDeviceLanguages } from '@/test-utils/device';
+import { renderWithProviders } from '@/test-utils/render';
 
 import { App } from './App';
+import { NetworkStatus } from './NetworkStatus';
 
 // The app schedules long-lived timers (for example TanStack Query garbage collection);
 // fake timers keep them from holding the test process open.
@@ -65,7 +68,7 @@ describe('App', () => {
     expect(await screen.findByText('Preview: Check the lights')).toBeOnTheScreen();
   });
 
-  it('announces offline state and clears it on reconnection', async () => {
+  it('announces offline state and keeps navigation in place on reconnection', async () => {
     await render(<App />);
     await screen.findByTestId('home-screen');
     await act(() => {
@@ -74,11 +77,16 @@ describe('App', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'You’re offline. Network reads resume when you reconnect.',
     );
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole('button', { name: 'Open settings' }));
+    expect(await screen.findByTestId('settings-screen')).toBeOnTheScreen();
 
     await act(() => {
       onlineManager.setOnline(true);
     });
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('settings-screen')).toBeOnTheScreen();
   });
 
   it('can start when the native font loader fails', async () => {
@@ -109,4 +117,25 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Ayarları aç' })).toBeOnTheScreen();
     expect(home).toHaveStyle({ backgroundColor: themes.dark.colors.background });
   });
+});
+
+it('passes the navigator the remaining insets when the banner consumes the top', async () => {
+  function NavigatorInsets() {
+    const { top, bottom } = useSafeAreaInsets();
+    return <Text>{`${top}/${bottom}`}</Text>;
+  }
+  await renderWithProviders(
+    <NetworkStatus>
+      <NavigatorInsets />
+    </NetworkStatus>,
+  );
+  expect(screen.getByText('47/34')).toBeOnTheScreen();
+  await act(() => {
+    onlineManager.setOnline(false);
+  });
+  expect(screen.getByText('0/34')).toBeOnTheScreen();
+  await act(() => {
+    onlineManager.setOnline(true);
+  });
+  expect(screen.getByText('47/34')).toBeOnTheScreen();
 });

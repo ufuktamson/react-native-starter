@@ -33,7 +33,8 @@ or the `androiddebugkey` alias would be used.
 Store Release builds block cleartext regardless of test flags. A separate E2E APK inherits the
 Release bundle and signing setup. Gradle enables the E2E variant only with
 `EXPO_PUBLIC_APP_ENV=development` and `APP_E2E_ALLOW_CLEARTEXT=true`, and disables it on EAS.
-Gradle rejects bundle and publish tasks for that variant. Use a disposable key for E2E.
+Gradle rejects the E2E app-bundle and publication tasks by exact name. The APK assembly and
+installation tasks can still run their normal helpers. Use a disposable key for E2E.
 
 ## Verify
 

@@ -39,14 +39,15 @@ function AppNavigation() {
   return (
     <View style={styles.fill}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <NetworkStatus />
-      <Navigation
-        theme={navigationTheme}
-        linking={linking}
-        onReady={() => {
-          void SplashScreen.hideAsync();
-        }}
-      />
+      <NetworkStatus>
+        <Navigation
+          theme={navigationTheme}
+          linking={linking}
+          onReady={() => {
+            void SplashScreen.hideAsync();
+          }}
+        />
+      </NetworkStatus>
     </View>
   );
 }

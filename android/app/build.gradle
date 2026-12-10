@@ -206,8 +206,13 @@ androidComponents {
 }
 
 gradle.taskGraph.whenReady { graph ->
+    // APK assembly also uses bundleE2e* and signE2e* helpers. Match artifact tasks exactly.
+    def blockedE2eTasks = [
+        'bundleE2e', 'packageE2eBundle', 'signE2eBundle',
+        'publishE2e', 'publishE2eApk', 'publishE2eBundle',
+    ]
     if (graph.allTasks.any { task ->
-        task.project == project && task.name ==~ /(bundle|sign|publish)E2e.*/
+        task.project == project && task.name in blockedE2eTasks
     }) {
         throw new GradleException('The cleartext E2E variant supports local APKs only.')
     }

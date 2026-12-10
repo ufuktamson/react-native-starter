@@ -8,7 +8,7 @@ export type AuthResources = typeof en;
 
 export { AccountSection } from './components/AccountSection';
 export { AuthProvider } from './AuthProvider';
-export { useIsSignedIn, useIsSignedOut } from './hooks';
+export { useAccountQueryKey, useAuthenticatedHttp, useIsSignedIn, useIsSignedOut } from './hooks';
 export { AccountScreen } from './screens/AccountScreen';
 export { RegisterScreen } from './screens/RegisterScreen';
 export { SignInScreen } from './screens/SignInScreen';

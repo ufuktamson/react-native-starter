@@ -5,7 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { object, string, type InferType } from 'yup';
 
-import { READING_FONT } from '@/core/theme/fonts';
+import { READING_FONT } from '@/core/theme';
 import { Button, Card, Text, TextField } from '@/core/ui';
 
 const MAX_NOTE_LENGTH = 80;

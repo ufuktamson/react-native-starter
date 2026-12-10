@@ -24,7 +24,8 @@ Email and password sign-in, registration and sign-out against a REST API that im
   session. `REFRESH_TOKEN_SUPERSEDED` (another request rotated the token first) re-reads the stored
   token once.
 - **Sign-out:** clears local state first, then revokes on the server; a failed revoke does not keep
-  the user signed in.
+  the user signed in. If sign-out overtakes a sign-in, the client attempts to revoke the discarded
+  session using only its own refresh token.
 - **Registration:** the Register screen is offered only when the server supports it (a 404 from
   `POST /v1/users` hides it).
 - **Errors:** Problem Details responses map to translated messages by `code`; field errors appear
@@ -71,6 +72,36 @@ e2e/flows/auth-sign-in-out.yaml
 The module plugs into the app through `src/app/features.ts` (translations, provider, home
 section), the auth screens in `src/app/navigation/RootNavigator.tsx`, and `createHttpClient` hooks
 (`onRequest` adds the bearer token, `onResponseError` refreshes and retries).
+
+## Authenticated requests from another feature
+
+Import both hooks from `@/features/auth` and call them under the app's auth provider. Use a
+feature name as the first key part, followed by the resource and its parameters. The second
+element of the returned key is the account scope. Disable the query when that scope is `null`.
+Always forward TanStack Query's abort signal. When the account changes, the provider removes
+queries for the previous scope and aborts pending reads that consume the signal.
+
+```tsx
+import { useQuery } from '@tanstack/react-query';
+import { useAccountQueryKey, useAuthenticatedHttp } from '@/features/auth';
+
+interface Invoice {
+  id: string;
+}
+
+function useInvoices() {
+  const http = useAuthenticatedHttp();
+  const queryKey = useAccountQueryKey('invoices', 'list');
+  return useQuery({
+    queryKey,
+    enabled: queryKey[1] !== null,
+    queryFn: async ({ signal }) => (await http.get<Invoice[]>('/v1/invoices', { signal })).data,
+  });
+}
+```
+
+Keep consumers in auth-dependent features. Register downstream optional consumers with
+`dependsOn: ["auth"]` in the starter's module manifest so they can be removed with auth.
 
 ## Tests
 

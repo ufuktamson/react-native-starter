@@ -17,13 +17,25 @@ export function useSessionStatus(): SessionStatus {
 export const useIsSignedIn = () => useSessionStatus() === 'signedIn';
 export const useIsSignedOut = () => useSessionStatus() === 'signedOut';
 
-export function useCurrentUser() {
-  const { http, session } = useAuthServices();
+/** The configured API client, with session headers and the existing refresh boundary. */
+export function useAuthenticatedHttp() {
+  return useAuthServices().http;
+}
+
+/** Prefix feature queries with the active account scope. A null scope means no active account. */
+export function useAccountQueryKey<const Parts extends readonly unknown[]>(...parts: Parts) {
+  const { session } = useAuthServices();
   const scope = useSyncExternalStore(session.subscribe, session.getAccountScope);
+  return [...AUTH_QUERY_KEY, scope, ...parts] as const;
+}
+
+export function useCurrentUser() {
+  const http = useAuthenticatedHttp();
+  const queryKey = useAccountQueryKey('me');
   return useQuery({
-    queryKey: [...AUTH_QUERY_KEY, scope, 'me'],
+    queryKey,
     queryFn: ({ signal }) => getCurrentUser(http, signal),
-    enabled: scope !== null,
+    enabled: queryKey[1] !== null,
   });
 }
 
