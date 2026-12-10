@@ -179,3 +179,24 @@ Fresh clone of `f311564` on this machine (warm npm and CocoaPods caches, empty X
   attestations.
 - `docker run ghcr.io/gitleaks/gitleaks:v8.30.1 git`: 9 commits scanned, no leaks found.
 - Tracked signing files: only `android/app/debug.keystore` (the public React Native debug key).
+
+## Core enhancements verification (2026-12-10)
+
+Source: `2b6d980` for the app and native projects, `356fe5c` for the minimal-profile Knip entry
+points. The preceding verification record describes the original Phase 1 implementation.
+
+| Check                                                   | Result                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full `npm run validate` (Node 26.15.0, npm 11.21.3)     | PASS. Prettier, ESLint, TypeScript and Knip; 143 Jest tests, 92 script/plugin tests. Jest coverage: 98.69% lines, 92.81% branches.                                                                                                                                                    |
+| Fresh minimal checkout and `npm run init`               | PASS. Initialized AcmeField / Açık Saha (`com.acme.field`), verified native identity and removed auth. React Hook Form, the resolver and Yup remained installed.                                                                                                                      |
+| Minimal generated project `npm run validate`            | PASS. 71 Jest tests, 17 script/plugin tests. Jest coverage: 99.28% lines, 94.63% branches. The Home form validation and preview passed with auth removed.                                                                                                                             |
+| `npm run check:native`                                  | PASS. Committed iOS and Android outputs matched Prebuild, both independently and during minimal initialization.                                                                                                                                                                       |
+| CocoaPods and iOS simulator debug build                 | PASS. Xcode 27.2 with signing disabled, 120 installed pods, New Architecture. Expo Asset 58.0.21 was already linked in this build when it was promoted to a direct dependency for Expo Font.                                                                                          |
+| `expo install --check` and `expo export --platform ios` | PASS. Metro exported a Hermes bundle containing the local font and image.                                                                                                                                                                                                             |
+| Audit, signatures and Gitleaks                          | PASS at the high audit threshold. Full audit: 25 moderate entries, 6 with dev dependencies omitted, no high or critical. Verified 1,242 registry signatures and 365 attestations. Gitleaks 8.30.1 found no leaks. See [advisory reachability](dependencies.md#advisory-reachability). |
+| Workflow and Renovate config                            | PASS. actionlint 1.7.12 checked both workflows. Renovate 45.27.0 validated the config with its JS regex fallback.                                                                                                                                                                     |
+
+Tests cover offline reads resuming on reconnect, account cache isolation and late refresh
+handling, optional auth session recovery, the core form, and error recovery. Android builds,
+APK/AAB signing, the E2E variant’s on-device behavior, the deferred native deep-link checks,
+and Maestro remain **DEFERRED** (P4/P7). EAS and hosted workflows remain unverified.

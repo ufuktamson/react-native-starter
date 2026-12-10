@@ -92,7 +92,7 @@ dependencies are checked normally.
 
 ### Advisory reachability
 
-The updated lockfile has 25 moderate npm audit entries and no high or critical entries. Of the
+The updated lockfile has 25 moderate npm audit entries (6 with dev dependencies omitted) and no high or critical entries. Of the
 new direct dependencies, only `react-native-svg` is flagged, through `css-select → css-what`
 ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
 [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942),
@@ -108,8 +108,11 @@ reach Jest/reporters/coverage via `glob`, `test-exclude` and `babel-plugin-istan
 `minimatch` is also reachable through `expo → @expo/fingerprint`
 ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
 [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)).
-These paths run as Node tooling during local development, CI and Expo fingerprinting. The
-app entry and feature code do not import those tools or supply runtime-controlled glob patterns.
-Residual exposure is build and test execution on untrusted trees or patterns. Keep running those
+These paths run as Node tooling during local development, CI and Expo fingerprinting. Jest discovers
+and instruments workspace files from fixed config globs. Expo fingerprints local project paths and
+its own exclusions. The app entry and feature code do not import either tool or pass runtime
+input to them. The remaining tooling risks are unexpected filesystem traversal or ignore matches
+on atypical checkouts and excess work on untrusted trees. Keep build and test checkouts separate
+from secrets. Keep running those
 jobs with read-only permissions and track supported updates through Renovate. Retain Expo SDK 58
 pins and avoid forced overrides.

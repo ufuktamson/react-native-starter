@@ -92,7 +92,7 @@ The development app environment uses the stub by default. See
 | ------------------------------------ | ---------------------------------------------------------------------------------- |
 | `npm start`                          | Metro for the development build                                                    |
 | `npm run ios` / `npm run android`    | Build, install and run the development build                                       |
-| `npm run validate`                   | Format check, lint, typecheck, tests with coverage, script tests                   |
+| `npm run validate`                   | Format check, lint, typecheck, Knip, tests with coverage, script tests             |
 | `npm run lint` / `npm run typecheck` | ESLint (zero warnings) / `tsc --noEmit`                                            |
 | `npm test` / `npm run test:coverage` | Jest unit and component tests                                                      |
 | `npm run test:scripts`               | Node tests for `scripts/` and `plugins/`                                           |
