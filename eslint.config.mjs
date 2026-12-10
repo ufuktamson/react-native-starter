@@ -111,6 +111,9 @@ export default defineConfig(
       '@typescript-eslint/require-await': 'off',
       // expect(mock.method) is the normal Jest idiom, not an unbound call.
       '@typescript-eslint/unbound-method': 'off',
+      // Tests run in Node.js, where process.env is read directly.
+      'no-restricted-properties': 'off',
+      'no-restricted-syntax': 'off',
       'no-restricted-imports': 'off',
     },
   },
@@ -127,6 +130,7 @@ export default defineConfig(
         setTimeout: 'readonly',
         clearTimeout: 'readonly',
         Buffer: 'readonly',
+        fetch: 'readonly',
       },
     },
   },

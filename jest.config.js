@@ -8,7 +8,8 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/'],
+  // Script tests in scripts/ use node:test (npm run test:scripts).
+  roots: ['<rootDir>/src'],
   collectCoverageFrom: [
     'src/core/**/*.{ts,tsx}',
     'src/features/**/*.{ts,tsx}',
