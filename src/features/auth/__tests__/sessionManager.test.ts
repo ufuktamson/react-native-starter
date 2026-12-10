@@ -5,7 +5,7 @@ import {
   fakeAuthApi,
   memoryTokenStorage,
   tokenPair,
-} from '@/test-utils/fakeAuthApi';
+} from '../test-utils/fakeAuthApi';
 
 import type { TokenPair } from '../api/types';
 import { createSessionManager } from '../session/sessionManager';

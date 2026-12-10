@@ -2,7 +2,7 @@ import { screen, userEvent } from '@testing-library/react-native';
 
 import { Navigation } from '@/app/navigation/RootNavigator';
 import { createHttpClient } from '@/core/http';
-import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '@/test-utils/fakeAuthApi';
+import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '../test-utils/fakeAuthApi';
 import { attachFakeServer, problem, type FakeResponse } from '@/test-utils/fakeServer';
 import { renderWithProviders } from '@/test-utils/render';
 

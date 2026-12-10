@@ -1,6 +1,6 @@
 import { createHttpClient } from '@/core/http';
 import { attachFakeServer, problem } from '@/test-utils/fakeServer';
-import { tokenPair } from '@/test-utils/fakeAuthApi';
+import { tokenPair } from '../test-utils/fakeAuthApi';
 
 import { createAuthApi } from '../api/authApi';
 

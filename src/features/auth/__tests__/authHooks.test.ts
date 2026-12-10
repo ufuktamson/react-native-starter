@@ -1,7 +1,7 @@
 import type { InternalAxiosRequestConfig } from 'axios';
 
 import { createHttpClient } from '@/core/http';
-import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '@/test-utils/fakeAuthApi';
+import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '../test-utils/fakeAuthApi';
 import {
   attachFakeServer,
   networkError,

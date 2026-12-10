@@ -1,0 +1,758 @@
+#!/usr/bin/env node
+// Initializes a project from this starter: app identity, optional modules, regenerated native
+// projects. Stage, verify, apply (ADR-0011). Node.js built-ins only.
+//
+//   npm run init                                   interactive
+//   npm run init -- --config init.json [--yes]    non-interactive (CI, create-tamson-app)
+//   npm run init -- --config init.json --dry-run  steps 1-2 and the plan; nothing is written
+//
+// The script never commits, pushes, contacts hosted services, writes credentials, or runs
+// git reset, git clean or git checkout. Setup-only: it removes itself at the end.
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
+
+import { checkNativeDrift } from './check-native-drift.mjs';
+import { validateInputs } from './lib/identity.mjs';
+import { npmCommand, npxCommand, run, runRaw, runStreaming } from './lib/process.mjs';
+
+const MANIFEST = 'starter.modules.json';
+const MARKER_FILE = '.starter-kit.json';
+const TEXT_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.md',
+  '.yml',
+  '.yaml',
+  '.xml',
+  '.gradle',
+  '.kts',
+  '.kt',
+  '.swift',
+  '.plist',
+  '.properties',
+  '.txt',
+  '.env',
+  '.example',
+  '.h',
+  '.m',
+  '.mm',
+  '.pbxproj',
+  '.xcscheme',
+  '.storyboard',
+  '',
+]);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'Pods',
+  'build',
+  '.gradle',
+  '.expo',
+  'coverage',
+]);
+
+// --- Pure text transformations (unit tested) -------------------------------------------------
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Applies `@module <name>` markers. Removed modules lose their tagged lines and blocks; kept
+ * modules keep their code and lose only the marker comments.
+ */
+export function applyModuleMarkers(text, { removed = [], kept = [] }) {
+  if (!text.includes('@module')) return text;
+  const lines = text.split('\n');
+  const output = [];
+  let skipping = null;
+  for (const line of lines) {
+    const block = line.match(/@module ([\w-]+):(start|end)\b/);
+    if (block) {
+      const [, name, edge] = block;
+      if (removed.includes(name)) {
+        if (edge === 'start') skipping = name;
+        else if (skipping === name) skipping = null;
+        continue;
+      }
+      if (kept.includes(name)) continue; // drop the marker line itself
+    }
+    if (skipping) continue;
+    const tag = line.match(/@module ([\w-]+)(?!:)/);
+    if (tag && removed.includes(tag[1])) continue;
+    if (tag && kept.includes(tag[1])) {
+      output.push(stripMarkerComment(line, tag[1]));
+      continue;
+    }
+    output.push(line);
+  }
+  if (skipping) throw new Error(`Unterminated @module ${skipping}:start block`);
+  return output.join('\n');
+}
+
+function stripMarkerComment(line, name) {
+  const marker = escapeRegExp(`@module ${name}`);
+  return line
+    .replace(new RegExp(`\\s*\\/\\/\\s*${marker}\\s*$`), '')
+    .replace(new RegExp(`\\s*#\\s*${marker}\\s*$`), '')
+    .replace(new RegExp(`\\s*\\{?\\/\\*\\s*${marker}\\s*\\*\\/\\}?\\s*$`), '')
+    .replace(new RegExp(`\\s*<!--\\s*${marker}\\s*-->\\s*$`), '');
+}
+
+/** Removes `@setup:start` ... `@setup:end` blocks (template-only content). */
+export function removeSetupBlocks(text) {
+  if (!text.includes('@setup:')) return text;
+  const output = [];
+  let skipping = false;
+  for (const line of text.split('\n')) {
+    if (/@setup:start\b/.test(line)) {
+      skipping = true;
+      continue;
+    }
+    if (/@setup:end\b/.test(line)) {
+      skipping = false;
+      continue;
+    }
+    if (!skipping) output.push(line);
+  }
+  if (skipping) throw new Error('Unterminated @setup:start block');
+  return output.join('\n');
+}
+
+/** Ordered replacements from the starter's identity to the new one, most specific first. */
+export function identityReplacements(previous, next) {
+  const pairs = [
+    [previous.iosBundleIdentifier, next.iosBundleIdentifier],
+    [previous.androidApplicationId, next.androidApplicationId],
+    [`${previous.scheme}://`, `${next.scheme}://`],
+    [previous.name, next.name],
+    [previous.displayName, next.displayName],
+    [previous.scheme, next.scheme],
+  ];
+  const seen = new Set();
+  return pairs.filter(([from]) => {
+    if (seen.has(from)) return false;
+    seen.add(from);
+    return true;
+  });
+}
+
+export function replaceIdentity(text, replacements) {
+  let result = text;
+  for (const [from, to] of replacements) result = result.split(from).join(to);
+  return result;
+}
+
+export function setPackageMetadata(pkg, inputs, removedModules, manifest) {
+  const next = JSON.parse(JSON.stringify(pkg));
+  next.name = inputs.packageName;
+  next.version = '0.1.0';
+  next.description = inputs.description;
+  next.author = inputs.copyrightHolder;
+  for (const name of removedModules) {
+    const module = manifest.modules[name];
+    for (const dependency of module.packages ?? []) {
+      delete next.dependencies?.[dependency];
+      delete next.devDependencies?.[dependency];
+    }
+    for (const script of module.scripts ?? []) delete next.scripts?.[script];
+  }
+  return next;
+}
+
+export function setCopyright(license, holder, year) {
+  return license.replace(/^Copyright \(c\) .*$/m, `Copyright (c) ${year} ${holder}`);
+}
+
+/** Replaces the first level-one heading and the paragraph after it. */
+export function setReadmeTitle(readme, title, description) {
+  return readme.replace(
+    /^# .*\n(?:\n(?!#)[^\n]+(?:\n[^\n#][^\n]*)*)?/m,
+    `# ${title}\n\n${description}`,
+  );
+}
+
+export function deriveProfile(manifest, keptModules) {
+  const all = Object.keys(manifest.modules);
+  if (keptModules.length === all.length) return 'full';
+  if (keptModules.length === 0) return 'minimal';
+  return 'custom';
+}
+
+// --- File helpers ----------------------------------------------------------------------------
+
+function isTextFile(file) {
+  const base = path.basename(file);
+  if (base.startsWith('.') && !base.includes('.', 1)) return true; // .gitignore, .npmrc
+  return TEXT_EXTENSIONS.has(path.extname(file));
+}
+
+function walk(dir, base = dir, skip = SKIP_DIRS) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!skip.has(entry.name)) files.push(...walk(path.join(dir, entry.name), base, skip));
+    } else if (entry.isFile()) {
+      files.push(path.relative(base, path.join(dir, entry.name)));
+    }
+  }
+  return files;
+}
+
+function transformTextFiles(root, transform, { exclude = () => false } = {}) {
+  for (const file of walk(root)) {
+    if (exclude(file) || !isTextFile(file)) continue;
+    const full = path.join(root, file);
+    const before = readFileSync(full, 'utf8');
+    const after = transform(before, file);
+    if (after !== before) writeFileSync(full, after);
+  }
+}
+
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+
+function removeEmptyParents(root, file) {
+  let dir = path.dirname(path.join(root, file));
+  while (dir.startsWith(root) && dir !== root) {
+    try {
+      if (readdirSync(dir).length > 0) return;
+      rmdirSync(dir);
+    } catch {
+      return;
+    }
+    dir = path.dirname(dir);
+  }
+}
+
+/** Files of the staged project that git would track: honors .gitignore, skips node_modules. */
+function listProjectFiles(project) {
+  run('git', ['init', '--quiet'], { cwd: project });
+  const files = run('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: project,
+  });
+  rmSync(path.join(project, '.git'), { recursive: true, force: true });
+  return files.split('\0').filter(Boolean);
+}
+
+// --- Inputs ----------------------------------------------------------------------------------
+
+function parseArgs(argv) {
+  const args = {
+    config: null,
+    dryRun: false,
+    yes: false,
+    allowDifferentIds: false,
+    keepStaging: false,
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--config') args.config = argv[++index];
+    else if (arg === '--dry-run') args.dryRun = true;
+    else if (arg === '--yes') args.yes = true;
+    else if (arg === '--allow-different-ids') args.allowDifferentIds = true;
+    else if (arg === '--keep-staging') args.keepStaging = true;
+    else if (arg === '--help' || arg === '-h') args.help = true;
+    else throw new Error(`Unknown argument: ${arg}`);
+  }
+  return args;
+}
+
+const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+async function promptInputs(manifest) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const ask = async (question, fallback) => {
+    const answer = (
+      await rl.question(fallback ? `${question} (${fallback}): ` : `${question}: `)
+    ).trim();
+    return answer === '' ? fallback : answer;
+  };
+  try {
+    const name = await ask('App name for the native projects, PascalCase (e.g. AcmeField)');
+    const displayName = await ask('Display name shown under the icon', name);
+    const slug = await ask('Expo slug', kebab(name ?? ''));
+    const scheme = await ask('URL scheme', (name ?? '').toLowerCase());
+    const androidApplicationId = await ask('Android application ID (e.g. com.acme.field)');
+    const iosBundleIdentifier = await ask('iOS bundle identifier', androidApplicationId);
+    const packageName = await ask('npm package name', slug);
+    const description = await ask('One-sentence description');
+    const copyrightHolder = await ask('Copyright holder (LICENSE)');
+    const modules = [];
+    for (const [moduleName, module] of Object.entries(manifest.modules)) {
+      const keep = await ask(
+        `Keep optional module "${moduleName}"? ${module.description} [y/n]`,
+        'y',
+      );
+      if (/^y/i.test(keep)) modules.push(moduleName);
+    }
+    return {
+      name,
+      displayName,
+      slug,
+      scheme,
+      androidApplicationId,
+      iosBundleIdentifier,
+      packageName,
+      description,
+      copyrightHolder,
+      modules,
+    };
+  } finally {
+    rl.close();
+  }
+}
+
+async function confirm(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return /^y/i.test((await rl.question(`${question} [y/N]: `)).trim());
+  } finally {
+    rl.close();
+  }
+}
+
+// --- Lifecycle -------------------------------------------------------------------------------
+
+class StepError extends Error {
+  constructor(step, message, output) {
+    super(message);
+    this.step = step;
+    this.output = output;
+  }
+}
+
+const log = (message) => console.log(`[init] ${message}`);
+const step = (number, title) => console.log(`\n[init] Step ${number}/8: ${title}`);
+
+function satisfiesEngine(version) {
+  const [major, minor] = version.split('.').map(Number);
+  return major === 26 && minor >= 15;
+}
+
+function stepValidate(args, inputs, manifest) {
+  step(1, 'Validate inputs and prerequisites');
+  const problems = [];
+  if (!satisfiesEngine(process.versions.node)) {
+    problems.push(`Node.js >=26.15.0 <27 is required (running ${process.versions.node})`);
+  }
+  for (const [tool, toolArgs] of [
+    ['git', ['--version']],
+    [npmCommand, ['--version']],
+  ]) {
+    try {
+      run(tool, toolArgs);
+    } catch {
+      problems.push(`${tool} is required on PATH`);
+    }
+  }
+  const allowDifferentIds = args.allowDifferentIds || inputs.allowDifferentIds === true;
+  const result = validateInputs(inputs, { allowDifferentIds });
+  problems.push(...result.problems);
+  const kept = Array.isArray(inputs.modules) ? inputs.modules : [];
+  for (const name of kept) {
+    if (!manifest.modules[name]) problems.push(`Unknown module "${name}"`);
+    for (const dependency of manifest.modules[name]?.dependsOn ?? []) {
+      if (!kept.includes(dependency)) problems.push(`Module "${name}" requires "${dependency}"`);
+    }
+  }
+  if (problems.length > 0) throw new StepError(1, `Invalid input:\n  - ${problems.join('\n  - ')}`);
+  for (const warning of result.warnings) log(`Warning: ${warning}`);
+  const removed = Object.keys(manifest.modules).filter((name) => !kept.includes(name));
+  return { kept, removed, profile: deriveProfile(manifest, kept) };
+}
+
+async function stepSafety(root) {
+  step(2, 'Verify workspace safety');
+  try {
+    run('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root });
+  } catch {
+    throw new StepError(
+      2,
+      'This directory has no commit yet. Commit it once, then run init again:\n' +
+        '  git init && git add -A && git commit -m "chore: import starter"',
+    );
+  }
+  const status = runRaw('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
+    cwd: root,
+  });
+  if (status.trim() !== '') {
+    throw new StepError(
+      2,
+      'The working tree must be clean, including untracked files, so that nothing can be lost.\n' +
+        `Commit, stash or remove these paths, then run init again:\n${status.trimEnd()}`,
+    );
+  }
+  if (existsSync(path.join(root, MARKER_FILE))) {
+    throw new StepError(2, `${MARKER_FILE} exists: this project was already initialized.`);
+  }
+  log('Running the native drift check (disposable worktree)');
+  const drift = await checkNativeDrift({ cwd: root, log: (line) => log(`  ${line}`) });
+  if (drift.drift.length > 0) {
+    throw new StepError(
+      2,
+      'Committed ios/ or android/ files differ from what prebuild generates; regeneration would ' +
+        `lose them:\n${drift.drift.map((entry) => `  ${entry.file}`).join('\n')}`,
+    );
+  }
+}
+
+function stepStage(root, inputs, plan, manifest, previousIdentity) {
+  step(3, 'Stage a copy of HEAD and remove unselected modules');
+  const staging = mkdtempSync(path.join(tmpdir(), 'tamson-init-'));
+  const project = path.join(staging, 'project');
+  mkdirSync(project);
+  const archive = path.join(staging, 'head.tar');
+  run('git', ['archive', '--format=tar', '-o', archive, 'HEAD'], { cwd: root });
+  run('tar', ['-xf', archive, '-C', project]);
+  rmSync(archive);
+  log(`Staging: ${project}`);
+
+  for (const file of manifest.templateOnly ?? [])
+    rmSync(path.join(project, file), { recursive: true, force: true });
+  for (const name of plan.removed) {
+    for (const file of manifest.modules[name].paths) {
+      rmSync(path.join(project, file), { recursive: true, force: true });
+    }
+    log(`Removed module "${name}"`);
+  }
+
+  const identity = {
+    name: inputs.name,
+    displayName: inputs.displayName,
+    slug: inputs.slug,
+    scheme: inputs.scheme,
+    iosBundleIdentifier: inputs.iosBundleIdentifier,
+    androidApplicationId: inputs.androidApplicationId,
+    easProjectId: null,
+    easOwner: null,
+  };
+  const replacements = identityReplacements(previousIdentity, identity);
+  const setupOnly = manifest.setupOnly.paths;
+  const isSetupOnly = (file) =>
+    setupOnly.some((entry) => file === entry || file.startsWith(`${entry}/`));
+  const native = (file) => file.startsWith('ios/') || file.startsWith('android/');
+  // Setup-only files describe the starter itself (and hold marker fixtures); step 8 deletes them.
+  // Native projects are regenerated from app.config.ts in step 5.
+  transformTextFiles(
+    project,
+    (text) => replaceIdentity(applyModuleMarkers(text, plan), replacements),
+    { exclude: (file) => native(file) || isSetupOnly(file) || file === 'package-lock.json' },
+  );
+
+  const readmeFile = path.join(project, 'README.md');
+  if (existsSync(readmeFile)) {
+    writeFileSync(
+      readmeFile,
+      setReadmeTitle(readFileSync(readmeFile, 'utf8'), identity.displayName, inputs.description),
+    );
+  }
+  writeJson(path.join(project, 'app.identity.json'), identity);
+  const pkgFile = path.join(project, 'package.json');
+  writeJson(pkgFile, setPackageMetadata(readJson(pkgFile), inputs, plan.removed, manifest));
+  const licenseFile = path.join(project, 'LICENSE');
+  writeFileSync(
+    licenseFile,
+    setCopyright(
+      readFileSync(licenseFile, 'utf8'),
+      inputs.copyrightHolder,
+      new Date().getFullYear(),
+    ),
+  );
+  return { staging, project, identity };
+}
+
+async function stepDependencies(project) {
+  step(4, 'Reconcile dependencies (npm install, then npm ci)');
+  await runStreaming(npmCommand, ['install', '--no-audit', '--no-fund'], { cwd: project });
+  await runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: project });
+}
+
+async function stepRegenerate(project) {
+  step(5, 'Regenerate native projects in staging (expo prebuild --clean --no-install)');
+  const env = { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_NO_GIT_STATUS: '1' };
+  await runStreaming(npxCommand, ['expo', 'prebuild', '--clean', '--no-install'], {
+    cwd: project,
+    env,
+  });
+  await runStreaming(npxCommand, ['prettier', '--write', '--log-level', 'warn', '.'], {
+    cwd: project,
+  });
+}
+
+/** Reads the staged native projects and returns a list of identity problems. */
+export function verifyNativeIdentity(project, identity) {
+  const problems = [];
+  const read = (file) => {
+    const full = path.join(project, file);
+    if (!existsSync(full)) {
+      problems.push(`${file} is missing`);
+      return '';
+    }
+    return readFileSync(full, 'utf8');
+  };
+  const expect = (file, needle, what) => {
+    if (!read(file).includes(needle)) problems.push(`${file}: ${what} not found (${needle})`);
+  };
+  const xml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const androidPath = identity.androidApplicationId.replaceAll('.', '/');
+
+  expect(
+    `ios/${identity.name}.xcodeproj/project.pbxproj`,
+    `PRODUCT_BUNDLE_IDENTIFIER = ${identity.iosBundleIdentifier};`,
+    'bundle identifier',
+  );
+  expect(
+    `ios/${identity.name}.xcodeproj/xcshareddata/xcschemes/${identity.name}.xcscheme`,
+    `BlueprintName = "${identity.name}"`,
+    'Xcode scheme',
+  );
+  expect(
+    `ios/${identity.name}/Info.plist`,
+    `<string>${xml(identity.displayName)}</string>`,
+    'CFBundleDisplayName',
+  );
+  expect(`ios/${identity.name}/Info.plist`, `<string>${identity.scheme}</string>`, 'URL scheme');
+  expect('ios/Podfile', `target '${identity.name}'`, 'Podfile target');
+  expect(
+    'android/app/build.gradle',
+    `applicationId '${identity.androidApplicationId}'`,
+    'applicationId',
+  );
+  expect('android/app/build.gradle', `namespace '${identity.androidApplicationId}'`, 'namespace');
+  for (const file of ['MainActivity.kt', 'MainApplication.kt']) {
+    expect(
+      `android/app/src/main/java/${androidPath}/${file}`,
+      `package ${identity.androidApplicationId}`,
+      'Kotlin package',
+    );
+  }
+  expect(
+    'android/app/src/main/AndroidManifest.xml',
+    `android:scheme="${identity.scheme}"`,
+    'URL scheme',
+  );
+  const strings = read('android/app/src/main/res/values/strings.xml');
+  const appName = strings.match(/<string name="app_name">(.*?)<\/string>/)?.[1];
+  const decoded = appName
+    ?.replace(/\\'/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+  if (decoded !== identity.displayName) {
+    problems.push(
+      `android strings.xml: app_name is "${appName}", expected "${identity.displayName}"`,
+    );
+  }
+  return problems;
+}
+
+/** Finds leftovers of removed modules and of the starter identity outside setup-only files. */
+export function findResidue(project, { manifest, removed, previousIdentity }) {
+  const setupOnly = manifest.setupOnly.paths;
+  const patterns = removed.flatMap((name) => manifest.modules[name].residue ?? []);
+  const identityPatterns = [previousIdentity.scheme, 'com.example'];
+  const findings = [];
+  for (const file of walk(project)) {
+    if (!isTextFile(file)) continue;
+    if (setupOnly.some((entry) => file === entry || file.startsWith(`${entry}/`))) continue;
+    const text = removeSetupBlocks(readFileSync(path.join(project, file), 'utf8'));
+    for (const pattern of patterns) {
+      if (text.includes(pattern)) findings.push(`${file}: "${pattern}" (removed module)`);
+    }
+    const lower = text.toLowerCase();
+    for (const pattern of identityPatterns) {
+      if (lower.includes(pattern.toLowerCase()))
+        findings.push(`${file}: "${pattern}" (starter identity)`);
+    }
+  }
+  return findings;
+}
+
+async function stepVerifyStaging(project, identity, context) {
+  step(6, 'Validate the staged project');
+  try {
+    await runStreaming(npmCommand, ['run', 'validate'], { cwd: project });
+  } catch (error) {
+    throw new StepError(6, 'npm run validate failed in staging', error.output);
+  }
+  const problems = [...verifyNativeIdentity(project, identity), ...findResidue(project, context)];
+  if (problems.length > 0) {
+    throw new StepError(6, `Staged project checks failed:\n  - ${problems.join('\n  - ')}`);
+  }
+  log('validate passed; native identifiers and module removal verified');
+}
+
+function stepApply(root, project, record) {
+  step(7, 'Apply to the working tree');
+  const tracked = run('git', ['ls-files', '-z'], { cwd: root }).split('\0').filter(Boolean);
+  const staged = new Set(listProjectFiles(project));
+  for (const file of tracked) {
+    if (!staged.has(file) && existsSync(path.join(root, file))) {
+      unlinkSync(path.join(root, file));
+      removeEmptyParents(root, file);
+    }
+  }
+  for (const file of staged) {
+    const target = path.join(root, file);
+    mkdirSync(path.dirname(target), { recursive: true });
+    copyFileSync(path.join(project, file), target);
+    chmodSync(target, statSync(path.join(project, file)).mode);
+  }
+  log(
+    'Files applied; ignored local files (.env, android/local.properties, ios/.xcode.env.local) were left in place',
+  );
+  return runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: root }).then(() => {
+    writeJson(path.join(root, MARKER_FILE), record);
+    log(`Wrote ${MARKER_FILE}`);
+  });
+}
+
+async function stepCleanup(root, manifest) {
+  step(8, 'Remove setup-only files');
+  const leftovers = [];
+  for (const file of manifest.setupOnly.paths) {
+    try {
+      rmSync(path.join(root, file), { recursive: true, force: true });
+    } catch {
+      leftovers.push(file);
+    }
+  }
+  const pkgFile = path.join(root, 'package.json');
+  const pkg = readJson(pkgFile);
+  for (const script of manifest.setupOnly.scripts) delete pkg.scripts[script];
+  writeJson(pkgFile, pkg);
+  transformTextFiles(root, (text) => removeSetupBlocks(text), {
+    exclude: (file) => file.startsWith('ios/') || file.startsWith('android/'),
+  });
+  await runStreaming(npxCommand, ['prettier', '--write', '--log-level', 'warn', '.'], {
+    cwd: root,
+  });
+  await runStreaming(npmCommand, ['run', 'lint'], { cwd: root });
+  await runStreaming(npmCommand, ['run', 'typecheck'], { cwd: root });
+  return leftovers;
+}
+
+function printRecovery() {
+  console.error(`
+[init] The working tree was clean and committed before step 7, so every change is visible
+with "git status". To return to HEAD, review and run these commands yourself:
+
+  git restore --source=HEAD --staged --worktree -- .
+  git clean -nd     # preview the untracked files that would be removed
+  git clean -fd     # remove them
+
+Then run "npm run init" again.`);
+}
+
+export async function main(argv = process.argv.slice(2), { cwd = process.cwd() } = {}) {
+  const args = parseArgs(argv);
+  if (args.help) {
+    console.log(
+      'Usage: npm run init [-- --config <file>] [--yes] [--dry-run] [--allow-different-ids]',
+    );
+    return 0;
+  }
+  const root = run('git', ['rev-parse', '--show-toplevel'], { cwd });
+  const manifest = readJson(path.join(root, MANIFEST));
+  const previousIdentity = readJson(path.join(root, 'app.identity.json'));
+  const inputs = args.config
+    ? readJson(path.resolve(cwd, args.config))
+    : await promptInputs(manifest);
+
+  let staging;
+  let applied = false;
+  try {
+    const plan = stepValidate(args, inputs, manifest);
+    console.log(`
+[init] Plan
+  name ${inputs.name}, display name "${inputs.displayName}", slug ${inputs.slug}, scheme ${inputs.scheme}
+  iOS ${inputs.iosBundleIdentifier}, Android ${inputs.androidApplicationId}, npm ${inputs.packageName}
+  profile ${plan.profile}; keep [${plan.kept.join(', ')}]; remove [${plan.removed.join(', ')}]`);
+    await stepSafety(root);
+    if (args.dryRun) {
+      log('Dry run: steps 1-2 passed; nothing was written.');
+      return 0;
+    }
+    if (!args.yes && !args.config && !(await confirm('Initialize the project with this plan?'))) {
+      log('Cancelled; nothing was changed.');
+      return 1;
+    }
+    const head = run('git', ['rev-parse', 'HEAD'], { cwd: root });
+    const starterPkg = readJson(path.join(root, 'package.json'));
+    const staged = stepStage(root, inputs, plan, manifest, previousIdentity);
+    staging = staged.staging;
+    await stepDependencies(staged.project).catch((error) => {
+      throw new StepError(4, 'Dependency reconciliation failed', error.output);
+    });
+    await stepRegenerate(staged.project).catch((error) => {
+      throw new StepError(5, 'Native regeneration failed', error.output);
+    });
+    await stepVerifyStaging(staged.project, staged.identity, {
+      manifest,
+      removed: plan.removed,
+      previousIdentity,
+    });
+    const record = {
+      starter: manifest.starter,
+      starterVersion: `${starterPkg.version}+${head.slice(0, 12)}`,
+      standardsVersion: manifest.standardsVersion,
+      profile: plan.profile,
+      modules: plan.kept,
+    };
+    applied = true;
+    await stepApply(root, staged.project, record);
+    applied = false;
+    const leftovers = await stepCleanup(root, manifest).catch((error) => {
+      console.error(
+        `[init] Step 8 check failed after completion was recorded:\n${error.output ?? error.message}`,
+      );
+      return manifest.setupOnly.paths.filter((file) => existsSync(path.join(root, file)));
+    });
+    if (leftovers.length > 0) log(`Delete these setup-only files by hand: ${leftovers.join(', ')}`);
+    console.log(`
+[init] Done: ${inputs.displayName} (${plan.profile} profile). Review with "git status", then commit.
+
+Next steps
+  cd ios && pod install && cd ..     # macOS, once
+  npm run ios                         # iOS simulator
+  npm run android                     # Android emulator
+  Release signing: docs/release-signing.md. Optional EAS recipe: docs/modules/eas.md.`);
+    return 0;
+  } catch (error) {
+    const number = error instanceof StepError ? error.step : '?';
+    console.error(`\n[init] Failed at step ${number}: ${error.message}`);
+    if (error.output) console.error(error.output.split('\n').slice(-40).join('\n'));
+    if (applied) printRecovery();
+    else
+      console.error(
+        '[init] The working tree was not changed. Fix the cause and run "npm run init" again.',
+      );
+    return 1;
+  } finally {
+    if (staging && !args.keepStaging) rmSync(staging, { recursive: true, force: true });
+    else if (staging) log(`Staging kept at ${staging}`);
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exitCode = await main();
+}

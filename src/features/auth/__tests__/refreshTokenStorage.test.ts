@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { secureStoreContents } from '@/test-utils/device';
+import { secureStoreContents } from '../test-utils/fakeAuthApi';
 
 import { createSecureRefreshTokenStorage } from '../session/refreshTokenStorage';
 

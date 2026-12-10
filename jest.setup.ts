@@ -4,6 +4,7 @@ import mockSafeAreaContext from 'react-native-safe-area-context/jest/mock';
 
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
+// @module auth:start
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
@@ -20,6 +21,7 @@ jest.mock('expo-secure-store', () => {
     __store: store,
   };
 });
+// @module auth:end
 
 // Tests change the device languages through `setDeviceLanguages` in src/test-utils.
 jest.mock('expo-localization', () => {

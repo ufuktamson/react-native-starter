@@ -1,13 +1,15 @@
+import * as SecureStore from 'expo-secure-store';
+
 import { AppError } from '@/core/errors';
 
-import type { AuthApi } from '@/features/auth/api/authApi';
+import type { AuthApi } from '../api/authApi';
 import type {
   CreateSessionRequest,
   CurrentUser,
   RegisterUserRequest,
   TokenPair,
-} from '@/features/auth/api/types';
-import type { RefreshTokenStorage } from '@/features/auth/session/refreshTokenStorage';
+} from '../api/types';
+import type { RefreshTokenStorage } from '../session/refreshTokenStorage';
 
 let counter = 0;
 
@@ -68,4 +70,13 @@ export function fakeAuthApi(): jest.Mocked<AuthApi> {
       }),
     ),
   };
+}
+
+interface SecureStoreMock {
+  __store: Map<string, string>;
+}
+
+/** Direct access to the in-memory secure store that replaces the native keystore (jest.setup.ts). */
+export function secureStoreContents(): Map<string, string> {
+  return (SecureStore as unknown as SecureStoreMock).__store;
 }

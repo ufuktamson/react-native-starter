@@ -8,7 +8,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 
 import { createHttpClient } from '@/core/http';
-import { memoryTokenStorage } from '@/test-utils/fakeAuthApi';
+import { memoryTokenStorage } from '../test-utils/fakeAuthApi';
 
 import { createAuthApi, getCurrentUser } from '../api/authApi';
 import { createAuthHooks } from '../session/authHooks';

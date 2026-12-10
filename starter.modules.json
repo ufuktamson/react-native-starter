@@ -1,0 +1,46 @@
+{
+  "starter": "react-native-starter",
+  "standardsVersion": "2026-12-baseline",
+  "markers": {
+    "module": "Lines tagged `@module <name>` and blocks between `@module <name>:start` and `@module <name>:end` belong to that module",
+    "setup": "Blocks between `@setup:start` and `@setup:end` are removed after initialization (step 8)"
+  },
+  "templateOnly": ["docs/verification.md"],
+  "setupOnly": {
+    "paths": [
+      "scripts/init-project.mjs",
+      "scripts/init-project.test.mjs",
+      "scripts/check-native-drift.mjs",
+      "scripts/check-native-drift.test.mjs",
+      "scripts/lib",
+      "starter.modules.json"
+    ],
+    "scripts": ["init", "check:native"]
+  },
+  "modules": {
+    "auth": {
+      "description": "Sign-in, registration and sign-out against the reference auth API; refresh token in SecureStore, single-flight refresh, one retry boundary.",
+      "dependsOn": [],
+      "paths": [
+        "src/features/auth",
+        "contracts",
+        "scripts/auth-stub-server.mjs",
+        "scripts/auth-stub-server.test.mjs",
+        "docs/modules/auth.md",
+        "e2e/flows/auth-sign-in-out.yaml"
+      ],
+      "packages": ["expo-secure-store"],
+      "scripts": ["auth:stub"],
+      "env": ["EXPO_PUBLIC_API_URL"],
+      "configPlugins": ["expo-secure-store"],
+      "residue": [
+        "features/auth",
+        "expo-secure-store",
+        "EXPO_PUBLIC_API_URL",
+        "auth-stub",
+        "auth:stub",
+        "contracts/openapi.json"
+      ]
+    }
+  }
+}
