@@ -37,7 +37,7 @@ Starter only (removed by `npm run init`): `npm run check:native` checks that com
 - Server state: TanStack Query. Client state: zustand (persisted with AsyncStorage when needed). Forms: react-hook-form with Yup resolvers (add them with `npx expo install react-hook-form @hookform/resolvers` if `package.json` does not list them). HTTP: `createHttpClient` (errors are always `AppError`).
 - Every user-visible string goes through i18next with keys in both `en.json` and `tr.json` (a test checks parity).
 - `ios/` and `android/` are committed and owned by this project. Change them through `app.config.ts` and config plugins in `plugins/` when possible, and never run `expo prebuild --clean` on them without reviewing the diff.
-- Optional modules are listed in `starter.modules.json` and stay self-contained (code, packages, env variables, docs).
+- Optional modules (recorded in `.starter-kit.json` in generated projects) stay self-contained: code, packages, env variables, docs.
 
 ## Tests
 
