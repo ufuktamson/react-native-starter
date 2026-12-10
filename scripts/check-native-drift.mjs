@@ -5,12 +5,12 @@
 //
 // Usage: npm run check:native            exit 0 = no drift, 1 = drift, 2 = could not run
 // Setup-only: removed from generated projects by `npm run init`.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { npmCommand, npxCommand, run, runStreaming } from './lib/process.mjs';
+import { npmCommand, npxCommand, run, runRaw, runStreaming } from './lib/process.mjs';
 
 export const NATIVE_DIRS = ['ios', 'android'];
 
@@ -47,6 +47,21 @@ export function classifyLocalChange({ code }) {
   return 'modified, not committed';
 }
 
+const SHELL_PHASE = /\b([0-9A-F]{24}) \/\* (.+?) \*\/ = \{\s*isa = PBXShellScriptBuildPhase;/g;
+
+/**
+ * Some config plugins (expo-dev-launcher in SDK 58) add Xcode shell script build phases with a
+ * random object ID on every prebuild (finding A-RN2). Replacing those IDs with the phase name
+ * makes two otherwise identical projects compare equal; any other difference still counts.
+ */
+export function normalizePbxproj(text) {
+  const ids = new Map();
+  for (const match of text.matchAll(SHELL_PHASE)) ids.set(match[1], match[2]);
+  let normalized = text;
+  for (const [id, name] of ids) normalized = normalized.replaceAll(id, `PHASE<${name}>`);
+  return normalized;
+}
+
 function isExcluded(file) {
   return EXCLUDED_PATHS.some((excluded) => file === excluded || file.startsWith(`${excluded}/`));
 }
@@ -65,7 +80,7 @@ export async function checkNativeDrift({
 
   // Read-only look at the user's own uncommitted native changes; the check below ignores them.
   const localChanges = parsePorcelain(
-    run('git', ['status', '--porcelain=v1', '--untracked-files=all', '--', ...NATIVE_DIRS], {
+    runRaw('git', ['status', '--porcelain=v1', '--untracked-files=all', '--', ...NATIVE_DIRS], {
       cwd: root,
     }),
   );
@@ -95,10 +110,17 @@ export async function checkNativeDrift({
     });
 
     const drift = parsePorcelain(
-      run('git', ['status', '--porcelain=v1', '--untracked-files=all', '--', ...NATIVE_DIRS], {
+      runRaw('git', ['status', '--porcelain=v1', '--untracked-files=all', '--', ...NATIVE_DIRS], {
         cwd: worktree,
       }),
-    ).filter((entry) => !isExcluded(entry.file));
+    )
+      .filter((entry) => !isExcluded(entry.file))
+      .filter((entry) => {
+        if (entry.code !== ' M' || !entry.file.endsWith('.pbxproj')) return true;
+        const committed = runRaw('git', ['show', `HEAD:${entry.file}`], { cwd: worktree });
+        const generated = readFileSync(path.join(worktree, entry.file), 'utf8');
+        return normalizePbxproj(committed) !== normalizePbxproj(generated);
+      });
     return { head, drift, localChanges };
   } finally {
     if (added) {

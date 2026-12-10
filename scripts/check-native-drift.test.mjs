@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   classifyLocalChange,
   classifyRegeneration,
+  normalizePbxproj,
   parsePorcelain,
 } from './check-native-drift.mjs';
 
@@ -39,5 +40,30 @@ describe('native drift classification', () => {
 
   it('ignores empty output', () => {
     assert.deepEqual(parsePorcelain(''), []);
+  });
+});
+
+describe('normalizePbxproj', () => {
+  const project = (id, script = 'strip.sh') => `
+    buildPhases = (
+      ${id} /* [Expo Dev Launcher] Strip Local Network Keys for Release */,
+    );
+    ${id} /* [Expo Dev Launcher] Strip Local Network Keys for Release */ = {
+      isa = PBXShellScriptBuildPhase;
+      shellScript = "${script}";
+    };`;
+
+  it('treats random shell script phase IDs as equal', () => {
+    assert.equal(
+      normalizePbxproj(project('3EE54D4852194786A90A7D47')),
+      normalizePbxproj(project('FCEE811BEED64BBB83FC43B7')),
+    );
+  });
+
+  it('still detects a changed phase', () => {
+    assert.notEqual(
+      normalizePbxproj(project('3EE54D4852194786A90A7D47')),
+      normalizePbxproj(project('FCEE811BEED64BBB83FC43B7', 'custom.sh')),
+    );
   });
 });

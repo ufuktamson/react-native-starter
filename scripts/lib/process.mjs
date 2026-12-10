@@ -3,6 +3,11 @@ import { spawn, spawnSync } from 'node:child_process';
 
 /** Runs a command synchronously and returns trimmed stdout; throws with stderr on failure. */
 export function run(command, args, options = {}) {
+  return runRaw(command, args, options).trim();
+}
+
+/** Like run, but returns stdout untouched (leading spaces matter in `git status --porcelain`). */
+export function runRaw(command, args, options = {}) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -17,7 +22,7 @@ export function run(command, args, options = {}) {
     error.output = output;
     throw error;
   }
-  return (result.stdout ?? '').trim();
+  return result.stdout ?? '';
 }
 
 /** Runs a command, streaming its output to a log callback, and resolves with the exit code. */
