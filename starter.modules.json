@@ -5,7 +5,11 @@
     "module": "Lines tagged `@module <name>` and blocks between `@module <name>:start` and `@module <name>:end` belong to that module",
     "setup": "Blocks between `@setup:start` and `@setup:end` are removed after initialization (step 8)"
   },
-  "templateOnly": ["docs/verification.md"],
+  "templateOnly": [
+    "docs/verification.md",
+    "docs/initialization.md",
+    "docs/adr/0006-commit-pre-pod-install-native-state.md"
+  ],
   "setupOnly": {
     "paths": [
       "scripts/init-project.mjs",
@@ -28,9 +32,11 @@
         "scripts/auth-stub-server.mjs",
         "scripts/auth-stub-server.test.mjs",
         "docs/modules/auth.md",
-        "e2e/flows/auth-sign-in-out.yaml"
+        "e2e/flows/auth-sign-in-out.yaml",
+        "docs/adr/0003-local-auth-stub-server.md",
+        "docs/adr/0005-hand-written-contract-types-with-a-contract-test.md"
       ],
-      "packages": ["expo-secure-store"],
+      "packages": ["expo-secure-store", "react-hook-form", "@hookform/resolvers"],
       "scripts": ["auth:stub"],
       "env": ["EXPO_PUBLIC_API_URL"],
       "configPlugins": ["expo-secure-store"],

@@ -14,8 +14,9 @@ the JavaScript bundle embedded, so no Metro server is needed.
 # iOS simulator (no signing needed)
 EXPO_PUBLIC_APP_ENV=development npx expo run:ios --configuration Release
 
-# Android emulator: release builds need a signing key (docs/release-signing.md)
-EXPO_PUBLIC_APP_ENV=development npx expo run:android --variant release
+# Android emulator: release builds need a signing key (docs/release-signing.md), and
+# APP_E2E_ALLOW_CLEARTEXT lets this build reach local HTTP servers (never set it for store builds)
+EXPO_PUBLIC_APP_ENV=development APP_E2E_ALLOW_CLEARTEXT=true npx expo run:android --variant release
 
 npm run auth:stub &   # @module auth
 npm run test:e2e

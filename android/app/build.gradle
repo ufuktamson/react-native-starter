@@ -119,6 +119,9 @@ android {
 
     namespace 'com.example.reactnativestarter'
     defaultConfig {
+        // @tamson/e2e-cleartext
+        manifestPlaceholders['usesCleartextTraffic'] =
+            ((findProperty('APP_E2E_ALLOW_CLEARTEXT') ?: System.getenv('APP_E2E_ALLOW_CLEARTEXT')) == 'true').toString()
         applicationId 'com.example.reactnativestarter'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

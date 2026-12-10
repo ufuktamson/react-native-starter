@@ -58,6 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['./plugins/with-display-name', { displayName: identity.displayName }],
     './plugins/with-release-signing',
+    './plugins/with-e2e-cleartext',
   ],
   ...(identity.easOwner ? { owner: identity.easOwner } : {}),
   extra: {

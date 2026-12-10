@@ -114,7 +114,7 @@ function stripMarkerComment(line, name) {
     .replace(new RegExp(`\\s*\\/\\/\\s*${marker}\\s*$`), '')
     .replace(new RegExp(`\\s*#\\s*${marker}\\s*$`), '')
     .replace(new RegExp(`\\s*\\{?\\/\\*\\s*${marker}\\s*\\*\\/\\}?\\s*$`), '')
-    .replace(new RegExp(`\\s*<!--\\s*${marker}\\s*-->\\s*$`), '');
+    .replace(new RegExp(`\\s*<!--\\s*${marker}\\s*-->`, 'g'), '');
 }
 
 /** Removes `@setup:start` ... `@setup:end` blocks (template-only content). */

@@ -80,6 +80,7 @@ describe('applyModuleMarkers', () => {
     `  {/* ${MARK} auth */}`,
     `EXPO_PUBLIC_API_URL= # ${MARK} auth`,
     `<!-- ${MARK} auth -->`,
+    `| \`npm run auth:stub\` | Stub <!-- ${MARK} auth --> |`,
     'export const keep = true;',
   ].join('\n');
 
@@ -100,6 +101,7 @@ describe('applyModuleMarkers', () => {
         '',
         'EXPO_PUBLIC_API_URL=',
         '',
+        '| `npm run auth:stub` | Stub |',
         'export const keep = true;',
       ].join('\n'),
     );

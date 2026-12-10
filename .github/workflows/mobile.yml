@@ -58,6 +58,8 @@ jobs:
     env:
       MAESTRO_VERSION: 2.13.0
       EXPO_PUBLIC_APP_ENV: development
+      # The app reaches local HTTP servers (the auth stub); see plugins/with-e2e-cleartext.js.
+      APP_E2E_ALLOW_CLEARTEXT: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,6 +117,5 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb reverse tcp:4010 tcp:4010
             adb install android/app/build/outputs/apk/release/app-release.apk
             maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml"
