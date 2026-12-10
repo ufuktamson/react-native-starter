@@ -208,7 +208,7 @@ describe('metadata', () => {
 function nativeFixture(identity, overrides = {}) {
   const root = tempDir('init-native-');
   const files = {
-    [`ios/${identity.name}.xcodeproj/project.pbxproj`]: `PRODUCT_BUNDLE_IDENTIFIER = ${identity.iosBundleIdentifier};`,
+    [`ios/${identity.name}.xcodeproj/project.pbxproj`]: `PRODUCT_BUNDLE_IDENTIFIER = "${identity.iosBundleIdentifier}";\nPRODUCT_BUNDLE_IDENTIFIER = "${identity.iosBundleIdentifier}";`,
     [`ios/${identity.name}.xcodeproj/xcshareddata/xcschemes/${identity.name}.xcscheme`]: `BlueprintName = "${identity.name}"`,
     [`ios/${identity.name}/Info.plist`]: `<string>${identity.displayName}</string>\n<string>${identity.scheme}</string>`,
     'ios/Podfile': `target '${identity.name}' do`,
@@ -236,9 +236,15 @@ describe('verifyNativeIdentity', () => {
       'android/app/src/main/res/values/strings.xml': '<string name="app_name">Starter</string>',
       'android/app/build.gradle':
         "namespace 'com.acme.field'\napplicationId 'com.example.starterapp'",
+      'ios/AcmeField.xcodeproj/project.pbxproj':
+        'PRODUCT_BUNDLE_IDENTIFIER = "com.acme.field";\nPRODUCT_BUNDLE_IDENTIFIER = com.example.starterapp;',
     });
     const problems = verifyNativeIdentity(root, NEXT);
-    assert.equal(problems.length, 2);
+    assert.equal(problems.length, 3);
+    assert.match(
+      problems.join('\n'),
+      /PRODUCT_BUNDLE_IDENTIFIER is \[com\.acme\.field, com\.example\.starterapp\]/,
+    );
     assert.match(problems.join('\n'), /applicationId/);
     assert.match(problems.join('\n'), /app_name is "Starter"/);
   });

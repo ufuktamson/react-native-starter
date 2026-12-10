@@ -515,11 +515,15 @@ export function verifyNativeIdentity(project, identity) {
   const xml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const androidPath = identity.androidApplicationId.replaceAll('.', '/');
 
-  expect(
-    `ios/${identity.name}.xcodeproj/project.pbxproj`,
-    `PRODUCT_BUNDLE_IDENTIFIER = ${identity.iosBundleIdentifier};`,
-    'bundle identifier',
+  const pbxproj = read(`ios/${identity.name}.xcodeproj/project.pbxproj`);
+  const bundleIds = [...pbxproj.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g)].map(
+    (match) => match[1],
   );
+  if (bundleIds.length === 0 || bundleIds.some((id) => id !== identity.iosBundleIdentifier)) {
+    problems.push(
+      `project.pbxproj: PRODUCT_BUNDLE_IDENTIFIER is [${bundleIds.join(', ')}], expected ${identity.iosBundleIdentifier}`,
+    );
+  }
   expect(
     `ios/${identity.name}.xcodeproj/xcshareddata/xcschemes/${identity.name}.xcscheme`,
     `BlueprintName = "${identity.name}"`,
