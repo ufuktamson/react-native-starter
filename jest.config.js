@@ -10,6 +10,10 @@ module.exports = {
   },
   // Script tests in scripts/ use node:test (npm run test:scripts).
   roots: ['<rootDir>/src'],
+  // @module auth:start
+  // `*.live.test.ts` needs a running API: `npm run test:live` (docs/modules/auth.md).
+  testPathIgnorePatterns: ['/node_modules/', '\\.live\\.test\\.ts$'],
+  // @module auth:end
   collectCoverageFrom: [
     'src/core/**/*.{ts,tsx}',
     'src/features/**/*.{ts,tsx}',

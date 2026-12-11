@@ -239,3 +239,26 @@ The existing-account sign-in path retains its original validation. Targeted chec
 on Node 26.15.0: ESLint, TypeScript, 77 Jest auth tests and 16 Node stub tests.
 The auth suite exercised the registration boundary, short existing-account sign-in input
 and localized server password-policy errors.
+
+## Phase 4 integration and quality (2026-12-11)
+
+Node 26.15.0, macOS arm64. No native build, device, Android or Maestro check was run.
+
+- **Against the real NestJS API** (engineering-standards `scripts/integration/auth-integration.mjs`):
+  `npm run test:live` passed 8 of 8 in Node with the real Axios client, hooks and session manager.
+  - It signed in with an account registered on the web and registered the account the web then
+    signed in with.
+  - Server-side password errors appeared in English and Turkish, with Problem Details codes.
+  - Two devices stayed isolated.
+  - After the access token really expired, three concurrent calls caused one rotation, and the old
+    token answered `SUPERSEDED`.
+  - After sign-out, refresh answered `INVALID`. During an API outage the session was `unavailable`,
+    then it was restored.
+- **Fixes:** initialization re-verifies HEAD and a clean tree before applying; its test failed
+  first. TypeScript is now `~6.0.3`, as ecosystem ADR-0004 requires.
+- **Gates:**
+  - `npm run validate`: Jest 150 of 150, Node script tests 94 of 94.
+  - `npm run typecheck` after the TypeScript range change.
+  - actionlint 1.7.12 on both workflows: no findings.
+- **Deferred:** Android builds, APK and AAB signing, Maestro, native deep links and device visual
+  checks (P4, P7). **Not run:** hosted GitHub Actions.

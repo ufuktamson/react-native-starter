@@ -37,7 +37,7 @@
         "docs/adr/0005-hand-written-contract-types-with-a-contract-test.md"
       ],
       "packages": ["expo-secure-store"],
-      "scripts": ["auth:stub"],
+      "scripts": ["auth:stub", "test:live"],
       "env": ["EXPO_PUBLIC_API_URL"],
       "configPlugins": ["expo-secure-store"],
       "residue": [

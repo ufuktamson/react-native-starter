@@ -22,6 +22,7 @@ Primary contract for AI agents and humans in this repository. `CLAUDE.md` import
 | `npm run verify:release-signing` | Android release APK/AAB signing with a disposable key                                   | JDK 17, Android SDK, `ANDROID_HOME`        |
 | `npm run app:version -- <x.y.z>` | Sets the marketing version in `app.config.ts`, `Info.plist`, `build.gradle`             | Nothing else                               |
 | `npm run auth:stub`              | Local auth API on port 4010 <!-- @module auth -->                                       | Nothing else                               |
+| `npm run test:live`              | Auth client against a real API <!-- @module auth -->                                    | `AUTH_LIVE_API_URL` (docs/modules/auth.md) |
 
 <!-- @setup:start -->
 
