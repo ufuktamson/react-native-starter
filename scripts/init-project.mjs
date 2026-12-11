@@ -380,15 +380,26 @@ function stepValidate(args, inputs, manifest) {
   return { kept, removed, profile: deriveProfile(manifest, kept) };
 }
 
-async function stepSafety(root) {
-  step(2, 'Verify workspace safety');
+/**
+ * Step 2 checks, run again (as step 7) just before applying: the commit is the one that was
+ * staged, the tree is clean and the project is not initialized. Returns the verified HEAD.
+ */
+export function verifyWorkspaceSafety(root, expectedHead) {
+  const stepNumber = expectedHead === undefined ? 2 : 7;
+  let head;
   try {
-    run('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root });
+    head = run('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root });
   } catch {
     throw new StepError(
-      2,
+      stepNumber,
       'This directory has no commit yet. Commit it once, then run init again:\n' +
         '  git init && git add -A && git commit -m "chore: import starter"',
+    );
+  }
+  if (expectedHead !== undefined && head !== expectedHead) {
+    throw new StepError(
+      stepNumber,
+      'HEAD changed during initialization; no staged files were applied.',
     );
   }
   const status = runRaw('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
@@ -396,14 +407,20 @@ async function stepSafety(root) {
   });
   if (status.trim() !== '') {
     throw new StepError(
-      2,
+      stepNumber,
       'The working tree must be clean, including untracked files, so that nothing can be lost.\n' +
         `Commit, stash or remove these paths, then run init again:\n${status.trimEnd()}`,
     );
   }
   if (existsSync(path.join(root, MARKER_FILE))) {
-    throw new StepError(2, `${MARKER_FILE} exists: this project was already initialized.`);
+    throw new StepError(stepNumber, `${MARKER_FILE} exists: this project was already initialized.`);
   }
+  return head;
+}
+
+async function stepSafety(root) {
+  step(2, 'Verify workspace safety');
+  const head = verifyWorkspaceSafety(root);
   log('Running the native drift check (disposable worktree)');
   const drift = await checkNativeDrift({ cwd: root, log: (line) => log(`  ${line}`) });
   if (drift.drift.length > 0) {
@@ -413,15 +430,16 @@ async function stepSafety(root) {
         `lose them:\n${drift.drift.map((entry) => `  ${entry.file}`).join('\n')}`,
     );
   }
+  return head;
 }
 
-function stepStage(root, inputs, plan, manifest, previousIdentity) {
-  step(3, 'Stage a copy of HEAD and remove unselected modules');
+function stepStage(root, head, inputs, plan, manifest, previousIdentity) {
+  step(3, 'Stage the verified commit and remove unselected modules');
   const staging = mkdtempSync(path.join(tmpdir(), 'tamson-init-'));
   const project = path.join(staging, 'project');
   mkdirSync(project);
   const archive = path.join(staging, 'head.tar');
-  run('git', ['archive', '--format=tar', '-o', archive, 'HEAD'], { cwd: root });
+  run('git', ['archive', '--format=tar', '-o', archive, head], { cwd: root });
   run('tar', ['-xf', archive, '-C', project]);
   rmSync(archive);
   log(`Staging: ${project}`);
@@ -691,7 +709,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
   name ${inputs.name}, display name "${inputs.displayName}", slug ${inputs.slug}, scheme ${inputs.scheme}
   iOS ${inputs.iosBundleIdentifier}, Android ${inputs.androidApplicationId}, npm ${inputs.packageName}
   profile ${plan.profile}; keep [${plan.kept.join(', ')}]; remove [${plan.removed.join(', ')}]`);
-    await stepSafety(root);
+    const head = await stepSafety(root);
     if (args.dryRun) {
       log('Dry run: steps 1-2 passed; nothing was written.');
       return 0;
@@ -700,9 +718,8 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
       log('Cancelled; nothing was changed.');
       return 1;
     }
-    const head = run('git', ['rev-parse', 'HEAD'], { cwd: root });
     const starterPkg = readJson(path.join(root, 'package.json'));
-    const staged = stepStage(root, inputs, plan, manifest, previousIdentity);
+    const staged = stepStage(root, head, inputs, plan, manifest, previousIdentity);
     staging = staged.staging;
     await stepDependencies(staged.project).catch((error) => {
       throw new StepError(4, 'Dependency reconciliation failed', error.output);
@@ -722,6 +739,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
       profile: plan.profile,
       modules: plan.kept,
     };
+    verifyWorkspaceSafety(root, head);
     applied = true;
     await stepApply(root, staged.project, record);
     applied = false;
