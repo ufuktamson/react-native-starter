@@ -32,7 +32,7 @@ omitted, and one store identifier from the other; given values always win. `loca
 
 Interactive setup asks for the app name, a suggested description, the code owner and a
 feature profile. With sign-in enabled, it asks which local API to use. The development
-app ID is derived under `com.example`. Use Advanced settings to choose release identifiers
+app ID is derived under `test.example`. Use Advanced settings to choose release identifiers
 that you control. After setup, `npm run ios` and `npm run android` check the relevant
 platform prerequisites and start the app.
 

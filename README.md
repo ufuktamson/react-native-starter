@@ -93,12 +93,12 @@ See [docs/modules/auth.md](docs/modules/auth.md).
 
 <!-- @module auth:end -->
 
-Replace the home examples in \`src/features/home\` as you build. Optional home sections
-are registered in \`src/app/features.ts\`. English is the default and Turkish is a
+Replace the home examples in `src/features/home` as you build. Optional home sections
+are registered in `src/app/features.ts`. English is the default and Turkish is a
 translation example. To add a language, register it in the core i18n settings and add
 matching catalogs to the core and each feature.
 Before distributing the app, set your own reverse-DNS iOS bundle identifier and Android
-application ID. The default \`com.example.*\` is for development. Choose identifiers before
+application ID. The default `test.example.*` is for development. Choose identifiers before
 publishing and configure platform signing. See [release signing](docs/release-signing.md).
 
 ## Scripts

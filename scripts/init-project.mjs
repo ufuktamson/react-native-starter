@@ -466,7 +466,7 @@ async function promptInputs(manifest, prompter) {
 
   let name = toNativeName(displayName);
   let scheme = toScheme(slug);
-  let appId = toAppId('example.com', slug);
+  let appId = toAppId('example.test', slug);
   let packageName = slug;
   const review = await prompter.select('Advanced settings', [
     { value: false, label: 'Use development defaults', description: 'Recommended.' },
