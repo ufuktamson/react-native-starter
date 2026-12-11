@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Screen, Text, TextField } from '@/core/ui';
 
-import { authErrorMessage } from '../errorMessage';
+import { authErrorMessage, registrationFieldErrors } from '../errorMessage';
 import { useRegister } from '../hooks';
 import { registerSchema, type RegisterValues, type ValidationMessageKey } from '../schemas';
 
@@ -20,6 +20,7 @@ export function RegisterScreen() {
     register.mutate(values);
   });
 
+  const serverErrors = registrationFieldErrors(register.error);
   const message = (key: string | undefined) =>
     key === undefined ? undefined : t(key as ValidationMessageKey);
 
@@ -36,7 +37,7 @@ export function RegisterScreen() {
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
-            error={message(formState.errors.displayName?.message)}
+            error={message(formState.errors.displayName?.message ?? serverErrors.displayName)}
             autoComplete="name"
             textContentType="name"
           />
@@ -53,7 +54,7 @@ export function RegisterScreen() {
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
-            error={message(formState.errors.email?.message)}
+            error={message(formState.errors.email?.message ?? serverErrors.email)}
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -73,14 +74,14 @@ export function RegisterScreen() {
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
-            error={message(formState.errors.password?.message)}
+            error={message(formState.errors.password?.message ?? serverErrors.password)}
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
           />
         )}
       />
-      {register.isError ? (
+      {register.isError && Object.keys(serverErrors).length === 0 ? (
         <Text tone="danger" accessibilityRole="alert" testID="register-error">
           {authErrorMessage(register.error, t)}
         </Text>

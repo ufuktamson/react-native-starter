@@ -8,7 +8,9 @@
     "emailRequired": "Enter your email address.",
     "emailInvalid": "Enter a valid email address.",
     "passwordRequired": "Enter your password.",
-    "passwordTooShort": "Use at least 8 characters.",
+    "passwordTooShort": "Use at least 12 characters.",
+    "passwordCommon": "Choose a less common password.",
+    "passwordRejected": "Choose a different password.",
     "passwordTooLong": "Use at most 128 characters.",
     "displayNameRequired": "Enter your name.",
     "displayNameTooLong": "Use at most 60 characters."
@@ -16,6 +18,7 @@
   "errors": {
     "invalidCredentials": "Email or password is incorrect.",
     "emailTaken": "An account with this email already exists.",
+    "registrationInvalid": "Check your registration details.",
     "registrationUnavailable": "Registration is not available on this server."
   },
   "signIn": {
@@ -27,7 +30,7 @@
   "register": {
     "title": "Create account",
     "submit": "Create account",
-    "passwordHint": "At least 8 characters."
+    "passwordHint": "At least 12 characters."
   },
   "account": {
     "title": "Account",

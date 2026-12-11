@@ -8,7 +8,9 @@
     "emailRequired": "E-posta adresinizi girin.",
     "emailInvalid": "Geçerli bir e-posta adresi girin.",
     "passwordRequired": "Parolanızı girin.",
-    "passwordTooShort": "En az 8 karakter kullanın.",
+    "passwordTooShort": "En az 12 karakter kullanın.",
+    "passwordCommon": "Daha az kullanılan bir parola seçin.",
+    "passwordRejected": "Farklı bir parola seçin.",
     "passwordTooLong": "En fazla 128 karakter kullanın.",
     "displayNameRequired": "Adınızı girin.",
     "displayNameTooLong": "En fazla 60 karakter kullanın."
@@ -16,6 +18,7 @@
   "errors": {
     "invalidCredentials": "E-posta veya parola hatalı.",
     "emailTaken": "Bu e-posta adresiyle bir hesap zaten var.",
+    "registrationInvalid": "Kayıt bilgilerinizi kontrol edin.",
     "registrationUnavailable": "Bu sunucuda kayıt olunamıyor."
   },
   "signIn": {
@@ -27,7 +30,7 @@
   "register": {
     "title": "Hesap oluştur",
     "submit": "Hesap oluştur",
-    "passwordHint": "En az 8 karakter."
+    "passwordHint": "En az 12 karakter."
   },
   "account": {
     "title": "Hesap",

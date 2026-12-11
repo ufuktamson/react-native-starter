@@ -2,6 +2,7 @@ import { act, screen, userEvent } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 
 import { Navigation } from '@/app/navigation/RootNavigator';
+import { AppError } from '@/core/errors';
 import { createHttpClient } from '@/core/http';
 import { authError, fakeAuthApi, memoryTokenStorage, tokenPair } from '../test-utils/fakeAuthApi';
 import { attachFakeServer, problem, type FakeResponse } from '@/test-utils/fakeServer';
@@ -131,16 +132,33 @@ describe('registration', () => {
     expect(useRegistrationStore.getState().available).toBe(false);
   });
 
+  it('shows a localized field error when the API rejects a common password', async () => {
+    const { services, api } = createServices();
+    api.registerUser.mockRejectedValueOnce(
+      new AppError({
+        kind: 'http',
+        status: 422,
+        code: 'VALIDATION_ERROR',
+        message: 'Untranslated server detail',
+        fieldErrors: [{ field: 'password', code: 'commonPassword', message: 'Server detail' }],
+      }),
+    );
+    await renderApp(services);
+    await submitRegistration();
+    expect(await screen.findByText('Choose a less common password.')).toBeOnTheScreen();
+    expect(api.createSession).not.toHaveBeenCalled();
+  });
+
   it('rejects a short password without calling the server', async () => {
     const { services, api } = createServices();
     await renderApp(services);
     await user().press(await screen.findByRole('button', { name: 'Sign in' }));
     await user().press(await screen.findByRole('button', { name: 'Create an account' }));
 
-    await user().type(await screen.findByLabelText('Password'), 'short');
+    await user().type(await screen.findByLabelText('Password'), 'elevenchars');
     await user().press(screen.getByTestId('register-submit'));
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeOnTheScreen();
+    expect(await screen.findByText('Use at least 12 characters.')).toBeOnTheScreen();
     expect(api.registerUser).not.toHaveBeenCalled();
   });
 });

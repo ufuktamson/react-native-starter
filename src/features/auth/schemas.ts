@@ -26,7 +26,7 @@ export const registerSchema = object({
     .email(m('validation.emailInvalid')),
   password: string()
     .required(m('validation.passwordRequired'))
-    .min(8, m('validation.passwordTooShort'))
+    .min(12, m('validation.passwordTooShort'))
     .max(128, m('validation.passwordTooLong')),
 });
 

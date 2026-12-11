@@ -231,3 +231,11 @@ Hosted CI execution remains unverified.
 - Native drift, simulator build, signing-related source checks and workflow lint evidence from
   earlier snapshots were reused. The remaining changes are JavaScript and documentation. Android
   execution, APK/AAB signing, device deep links, Maestro, EAS and hosted CI remain deferred or unverified.
+
+## Phase 3 password contract synchronization
+
+Reference auth contract 2.0 requires 12–128 characters for registration and new passwords.
+The existing-account sign-in path retains its original validation. Targeted checks passed
+on Node 26.15.0: ESLint, TypeScript, 77 Jest auth tests and 16 Node stub tests.
+The auth suite exercised the registration boundary, short existing-account sign-in input
+and localized server password-policy errors.
