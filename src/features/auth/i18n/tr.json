@@ -30,7 +30,8 @@
   "register": {
     "title": "Hesap oluştur",
     "submit": "Hesap oluştur",
-    "passwordHint": "En az 12 karakter."
+    "passwordHint": "En az 12 karakter.",
+    "description": "Bir hesap oluşturun ve cihazlarınızda oturum açmak için kullanın."
   },
   "account": {
     "title": "Hesap",

@@ -1,11 +1,11 @@
 {
   "title": "Home",
-  "subtitle": "Your app is running. Build your product in src/features.",
+  "subtitle": "Your mobile app is ready. Try a working example, then make this screen your own.",
   "environment": "Environment: {{env}}",
   "nextSteps": {
-    "title": "Next steps",
-    "features": "Add a feature folder with its screens, state and translations, then register it in src/app.",
-    "docs": "Read AGENTS.md and docs/architecture.md for the rules this project follows."
+    "title": "Explore the starter",
+    "features": "Write a local note to try React Hook Form and Yup validation without an API.",
+    "docs": "Change the appearance or language in Settings. i18next uses English by default and includes Turkish as an example."
   },
   "openSettings": "Open settings",
   "note": {

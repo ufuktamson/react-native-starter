@@ -32,7 +32,7 @@ describe('HomeScreen', () => {
       { language: 'tr' },
     );
 
-    expect(screen.getByText('Sonraki adımlar')).toBeOnTheScreen();
+    expect(screen.getByText('Başlangıç projesini keşfedin')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Ayarları aç' })).toBeOnTheScreen();
   });
 });

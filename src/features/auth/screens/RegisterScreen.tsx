@@ -2,7 +2,9 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Screen, Text, TextField } from '@/core/ui';
+import { Button, Text, TextField } from '@/core/ui';
+
+import { AuthScreen } from '../components/AuthScreen';
 
 import { authErrorMessage, registrationFieldErrors } from '../errorMessage';
 import { useRegister } from '../hooks';
@@ -25,7 +27,11 @@ export function RegisterScreen() {
     key === undefined ? undefined : t(key as ValidationMessageKey);
 
   return (
-    <Screen testID="register-screen" keyboardAware>
+    <AuthScreen
+      testID="register-screen"
+      title={t('auth:register.title')}
+      description={t('auth:register.description')}
+    >
       <Controller
         control={control}
         name="displayName"
@@ -92,6 +98,6 @@ export function RegisterScreen() {
         loading={register.isPending}
         onPress={() => void onSubmit()}
       />
-    </Screen>
+    </AuthScreen>
   );
 }

@@ -9,6 +9,15 @@
 // The script never commits, pushes, contacts hosted services, writes credentials, or runs
 // git reset, git clean or git checkout. Setup-only: it removes itself at the end.
 import {
+  featureChoices,
+  finishSetup,
+  nested,
+  progress,
+  projectSummary,
+  verbose,
+  welcome,
+} from './lib/onboarding.mjs';
+import {
   chmodSync,
   copyFileSync,
   existsSync,
@@ -305,7 +314,11 @@ export function profileChoices(manifest) {
     else unique.push(choice);
   }
   if (names.length > 1) {
-    unique.push({ value: 'custom', label: 'Custom', description: 'Choose each feature yourself.' });
+    unique.push({
+      value: 'custom',
+      label: 'Custom',
+      description: 'Read what each feature does and pick only what you need.',
+    });
   }
   return unique;
 }
@@ -397,19 +410,11 @@ async function promptModules(prompter, manifest) {
     'No optional features: settings, themes and languages only.';
   const profile = await prompter.select('Which features do you want?', choices);
   if (profile !== 'custom') return profileModules(manifest, profile);
-  return prompter.multiSelect(
-    'Choose the features to keep',
-    Object.keys(manifest.modules).map((name) => ({
-      value: name,
-      label: manifest.modules[name].title,
-      description: manifest.modules[name].description,
-    })),
-    {
-      initial: profileModules(manifest, 'recommended'),
-      toggle: (kept, name, on) => toggleModule(manifest, kept, name, on),
-      validate: (kept) => moduleSelectionProblems(manifest, kept)[0],
-    },
-  );
+  return prompter.multiSelect('Choose the features to keep', featureChoices(manifest), {
+    initial: profileModules(manifest, 'recommended'),
+    toggle: (kept, name, on) => toggleModule(manifest, kept, name, on),
+    validate: (kept) => moduleSelectionProblems(manifest, kept)[0],
+  });
 }
 
 async function promptInputs(manifest, prompter) {
@@ -428,25 +433,13 @@ async function promptInputs(manifest, prompter) {
     hint: 'Used in README.md and package.json.',
     validate: (value) => (value ? undefined : 'A description is required'),
   });
-  const copyrightHolder = await prompter.text('Copyright holder', {
+  const copyrightHolder = await prompter.text('Who owns this code?', {
     hint:
-      "Who owns this code: your full name, or your company's legal name. It goes into the MIT " +
-      'LICENSE as "Copyright (c) <year> <holder>". Ask your employer or client if unsure.',
+      'Enter the person or organization that owns this code, for example Maya Chen or Acme Ltd. ' +
+      'This name goes in the MIT license. Check with your employer or client if you are unsure.',
     validate: (value) => (value ? undefined : 'Enter the owner as it should appear in LICENSE'),
   });
   let slug = toSlug(displayName);
-  const domain = await prompter.text("Your organization's domain", {
-    hint:
-      'App stores identify the app by this domain reversed, e.g. acme.com gives ' +
-      `com.acme.${slug.replaceAll('-', '')}. Use a domain you or your company control; the ` +
-      'identifier cannot change once the app is published. No domain? One you own, such as ' +
-      'your-name.github.io, works too.',
-    validate: (value) => {
-      const id = toAppId(value, slug);
-      if (!id) return 'Enter a domain such as acme.com';
-      return firstProblem(validateAppId(id, 'The resulting identifier'));
-    },
-  });
   const modules = await promptModules(prompter, manifest);
   let localApiUrl;
   if (modules.includes('auth')) {
@@ -473,15 +466,11 @@ async function promptInputs(manifest, prompter) {
 
   let name = toNativeName(displayName);
   let scheme = toScheme(slug);
-  let appId = toAppId(domain, slug);
+  let appId = toAppId('example.com', slug);
   let packageName = slug;
-  prompter.note(
-    `Technical settings: app ID ${appId}, native project ${name}, URL scheme ${scheme}://, ` +
-      `Expo slug and npm package ${slug}.`,
-  );
-  const review = await prompter.select('Technical settings', [
-    { value: false, label: 'Use these suggestions', description: 'Recommended.' },
-    { value: true, label: 'Review and change them' },
+  const review = await prompter.select('Advanced settings', [
+    { value: false, label: 'Use development defaults', description: 'Recommended.' },
+    { value: true, label: 'Edit advanced settings' },
   ]);
   if (review) {
     appId = await prompter.text('App identifier (iOS bundle ID and Android application ID)', {
@@ -533,8 +522,17 @@ class StepError extends Error {
   }
 }
 
-const log = (message) => console.log(`[init] ${message}`);
-const step = (number, title) => console.log(`\n[init] Step ${number}/8: ${title}`);
+const log = (message) => {
+  if (verbose() || /^(Warning|Cancelled|Dry run|Delete|Staging kept)/.test(message)) {
+    console.log('[init] ' + message);
+  }
+};
+const step = (number, title) => {
+  if (verbose()) console.log('[init] Step ' + number + '/8: ' + title);
+  else if (number === 3) progress(1, 3, 'Prepare project files');
+  else if (number === 4) progress(2, 3, 'Install dependencies and verify the project');
+  else if (number === 7) progress(3, 3, 'Save the verified project');
+};
 
 function satisfiesEngine(version) {
   const [major, minor] = version.split('.').map(Number);
@@ -921,7 +919,6 @@ export function nextSteps(kept, env) {
     '',
     'Next steps',
     '  nvm use                     # Node.js version from .nvmrc (or fnm use / volta)',
-    '  npm run setup               # checks Xcode, CocoaPods, JDK 17 and the Android SDK',
   ];
   if (kept.includes('auth')) {
     if (env.apiUrl === STUB_API_URL) {
@@ -938,19 +935,21 @@ export function nextSteps(kept, env) {
     '  npm run android             # Android emulator (JDK 17, Android SDK)',
     '',
     'Release signing: docs/release-signing.md. Optional EAS recipe: docs/modules/eas.md.',
-    'Commit the changes ("git status" lists them); create-tamson-app commits them for you.',
   );
   return lines.join('\n');
 }
 
 export async function main(argv = process.argv.slice(2), { cwd = process.cwd() } = {}) {
-  const args = parseArgs(argv);
+  const args = parseArgs(argv.filter((arg) => arg !== '--verbose' && arg !== '--plain'));
+  if (argv.includes('--plain')) process.env.TAMSON_PLAIN = '1';
+  if (argv.includes('--verbose')) process.env.TAMSON_VERBOSE = '1';
   if (args.help) {
     console.log(
-      'Usage: npm run init [-- --config <file>] [--yes] [--dry-run] [--allow-different-ids]',
+      'Usage: npm run init [-- --config <file>] [--yes] [--dry-run] [--verbose] [--plain] [--allow-different-ids]',
     );
     return 0;
   }
+  welcome();
   const root = run('git', ['rev-parse', '--show-toplevel'], { cwd });
   const manifest = readJson(path.join(root, MANIFEST));
   const previousIdentity = readJson(path.join(root, 'app.identity.json'));
@@ -966,18 +965,20 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
     log('Cancelled; nothing was changed.');
     return 1;
   }
-  const started = Date.now();
 
   let staging;
   let applied = false;
   try {
     const plan = stepValidate(args, inputs, manifest);
-    console.log(`
-[init] Plan
-  App          ${inputs.displayName} (native project ${inputs.name}, slug ${inputs.slug}, npm ${inputs.packageName})
-  Identifiers  iOS ${inputs.iosBundleIdentifier}, Android ${inputs.androidApplicationId}, scheme ${inputs.scheme}://
-  Features     ${plan.kept.map((name) => manifest.modules[name].title).join(', ') || 'none'} (${plan.profile} profile)
-  Modules      keep [${plan.kept.join(', ')}]; remove [${plan.removed.join(', ')}]`);
+    if (!nested() || verbose())
+      console.log(
+        projectSummary({
+          ...inputs,
+          profile: plan.profile,
+          features: plan.kept.map((name) => manifest.modules[name].title),
+          extras: ['Platforms: iOS and Android', 'Languages: English and Turkish (example)'],
+        }),
+      );
     const head = await stepSafety(root);
     if (args.dryRun) {
       log('Dry run: steps 1-2 passed; nothing was written.');
@@ -1026,10 +1027,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
     });
     if (leftovers.length > 0) log(`Delete these setup-only files by hand: ${leftovers.join(', ')}`);
     const env = prepareLocalEnv(root, inputs.localApiUrl);
-    const seconds = Math.round((Date.now() - started) / 1000);
-    console.log(`
-[init] Done in ${seconds} s: ${inputs.displayName} (${plan.profile} profile).
-${nextSteps(plan.kept, env)}`);
+    finishSetup(inputs.displayName, plan.profile, nextSteps(plan.kept, env));
     return 0;
   } catch (error) {
     const number = error instanceof StepError ? error.step : '?';

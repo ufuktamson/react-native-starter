@@ -1,5 +1,10 @@
 # Initialization (starter only)
 
+Use `npm run init -- --plain` for numbered menus and unstyled output. Add
+`--verbose` for diagnostics. The review shows the code owner, profile and included features.
+The normal path uses development identities. Production addresses and identifiers are
+set through Advanced settings or the existing explicit config fields.
+
 `npm run init` turns a copy of this starter into a project. It follows the lifecycle in
 engineering-standards (`docs/process/project-initialization.md`, ADR-0011) and uses Node.js
 built-ins only. This page is removed from generated projects.
@@ -25,13 +30,11 @@ In a config file, `name`, `slug`, `scheme` and `packageName` are derived from `d
 omitted, and one store identifier from the other; given values always win. `localApiUrl`
 (optional, only with `auth`) sets `EXPO_PUBLIC_API_URL` in the local `.env`.
 
-The interactive run asks for the app name, a description (suggested), the copyright holder (never
-suggested: it is a legal statement), the organization's domain (the app identifier is that domain
-reversed plus the slug, the same on both platforms), a feature profile and, with sign-in, the API
-to use in development. The derived identifiers can be reviewed under "Technical settings". Each
-answer is checked as it is given; on a terminal, menus use the arrow keys. After a successful run,
-`.env` is created (`npm run setup`, which stays in the project and checks Xcode, CocoaPods, JDK 17
-and the Android SDK before `npm run ios` and `npm run android`) and the next steps are printed.
+Interactive setup asks for the app name, a suggested description, the code owner and a
+feature profile. With sign-in enabled, it asks which local API to use. The development
+app ID is derived under `com.example`. Use Advanced settings to choose release identifiers
+that you control. After setup, `npm run ios` and `npm run android` check the relevant
+platform prerequisites and start the app.
 
 ## Steps
 

@@ -30,7 +30,8 @@
   "register": {
     "title": "Create account",
     "submit": "Create account",
-    "passwordHint": "At least 12 characters."
+    "passwordHint": "At least 12 characters.",
+    "description": "Create one account and use it to sign in on your devices."
   },
   "account": {
     "title": "Account",

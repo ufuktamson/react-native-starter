@@ -3,7 +3,9 @@ import { useNavigation } from '@react-navigation/native';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Screen, Text, TextField } from '@/core/ui';
+import { Button, Text, TextField } from '@/core/ui';
+
+import { AuthScreen } from '../components/AuthScreen';
 
 import { authErrorMessage } from '../errorMessage';
 import { useSignIn } from '../hooks';
@@ -28,8 +30,23 @@ export function SignInScreen() {
   });
 
   return (
-    <Screen testID="sign-in-screen" keyboardAware>
-      <Text tone="muted">{t('auth:signIn.description')}</Text>
+    <AuthScreen
+      testID="sign-in-screen"
+      title={t('auth:signIn.title')}
+      description={t('auth:signIn.description')}
+      footer={
+        registrationAvailable ? (
+          <Button
+            label={t('auth:signIn.toRegister')}
+            variant="secondary"
+            testID="to-register"
+            onPress={() => {
+              navigation.navigate('Register');
+            }}
+          />
+        ) : null
+      }
+    >
       <Controller
         control={control}
         name="email"
@@ -81,16 +98,6 @@ export function SignInScreen() {
         loading={signIn.isPending}
         onPress={() => void onSubmit()}
       />
-      {registrationAvailable ? (
-        <Button
-          label={t('auth:signIn.toRegister')}
-          variant="secondary"
-          testID="to-register"
-          onPress={() => {
-            navigation.navigate('Register');
-          }}
-        />
-      ) : null}
-    </Screen>
+    </AuthScreen>
   );
 }

@@ -25,9 +25,9 @@
   },
   "modules": {
     "auth": {
-      "title": "Sign-in",
+      "title": "Account sign-in",
       "recommended": true,
-      "description": "Sign-up, sign-in and sign-out against your API; the refresh token is kept in the device's secure storage. Works with the Tamson NestJS API or a local stub.",
+      "description": "Let people register and return to their account. Expo SecureStore keeps the refresh token on the device. Use the NestJS starter or the local demo API.",
       "dependsOn": [],
       "paths": [
         "src/features/auth",

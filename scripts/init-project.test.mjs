@@ -168,7 +168,7 @@ describe('profiles and next steps', () => {
       ['recommended', 'minimal'],
     );
     // The plan reports "full profile" for this selection, so the merged choice says so.
-    assert.equal(profileChoices(starterManifest)[0].description, 'Sign-in. Same as Full.');
+    assert.equal(profileChoices(starterManifest)[0].description, 'Account sign-in. Same as Full.');
     const several = {
       modules: { auth: { title: 'Sign-in', recommended: true }, maps: { title: 'Maps' } },
     };
@@ -183,7 +183,7 @@ describe('profiles and next steps', () => {
     const nest = nextSteps(['auth'], { created: true, apiUrl: 'http://localhost:4000' });
     assert.match(nest, /Sign-in uses the API at http:\/\/localhost:4000/);
     assert.match(nest, /10\.0\.2\.2/);
-    assert.match(nest, /npm run setup .*CocoaPods/);
+    assert.match(nest, /npm run ios .*Xcode/);
     assert.match(
       nextSteps(['auth'], { created: true, apiUrl: 'http://localhost:4010' }),
       /auth:stub/,

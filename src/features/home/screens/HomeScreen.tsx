@@ -22,7 +22,18 @@ export function HomeScreen({ sections = [] }: Props) {
 
   return (
     <Screen testID="home-screen" keyboardAware>
-      <View style={{ gap: spacing.sm }}>
+      <View
+        style={{
+          gap: spacing.md,
+          padding: spacing.xl,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderStartWidth: 4,
+          borderStartColor: colors.primary,
+          backgroundColor: colors.surface,
+        }}
+      >
         <AppImage source={appIcon} style={{ width: 48, height: 48, borderRadius: radius.md }} />
         <Text variant="title" testID="home-title">
           {appIdentity.displayName}
