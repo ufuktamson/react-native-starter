@@ -23,9 +23,16 @@ const LOCAL_API_URL = 'http://localhost:4000';
 
 /** An absolute http(s) URL without a trailing slash, or the reason it is not. */
 export function apiUrlProblem(value) {
-  if (!/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(value) || value.endsWith('/')) {
+  const url = URL.parse(value);
+  if (
+    !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(value) ||
+    value.endsWith('/') ||
+    !url ||
+    url.port === '0'
+  ) {
     return 'The API URL must be an absolute http(s) URL without a trailing slash, e.g. http://localhost:4000';
   }
+  if (url.username || url.password) return 'The API URL must not contain credentials';
   return undefined;
 }
 
@@ -40,7 +47,7 @@ export function androidUrl(url) {
 export function createEnv(example, values = {}) {
   let text = example;
   for (const [key, value] of Object.entries(values)) {
-    text = text.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`);
+    text = text.replace(new RegExp(`^${key}=.*$`, 'm'), () => `${key}=${value}`);
   }
   const header =
     '# Created by `npm run setup` for local development (public values only).\n' +
@@ -49,14 +56,19 @@ export function createEnv(example, values = {}) {
   return `${header}\n${text}`;
 }
 
-/** Node.js version required by .nvmrc (same major, at least that version). */
+/** Node.js engine floor (same major, at least the declared minimum). */
 export function nodeVersionProblem(required, actual = process.versions.node) {
-  const want = required.trim().replace(/^v/, '').split('.').map(Number);
+  const want = required
+    .trim()
+    .replace(/^(>=|v)/, '')
+    .split(/\s/, 1)[0]
+    .split('.')
+    .map(Number);
   const have = actual.split('.').map(Number);
   const older = have[1] < want[1] || (have[1] === want[1] && (have[2] ?? 0) < (want[2] ?? 0));
   if (have[0] === want[0] && !older) return undefined;
   return (
-    `Node.js ${required.trim()} is required (from .nvmrc); this is ${actual}. ` +
+    `Node.js ${required.trim()} is required; this is ${actual}. ` +
     'Switch with "nvm install && nvm use" (or "fnm use", or Volta), then run the command again.'
   );
 }
@@ -82,11 +94,9 @@ export function checkSetup(
   } = {},
 ) {
   const problems = [];
-  const nvmrc = path.join(root, '.nvmrc');
-  if (existsSync(nvmrc)) {
-    const issue = nodeVersionProblem(readFileSync(nvmrc, 'utf8'));
-    if (issue) problems.push(issue);
-  }
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const nodeIssue = nodeVersionProblem(pkg.engines.node);
+  if (nodeIssue) problems.push(nodeIssue);
   if (platforms.includes('ios')) {
     if (os !== 'darwin') {
       problems.push('iOS builds need macOS with Xcode. Use "npm run android" on this machine.');
@@ -127,6 +137,21 @@ export function checkSetup(
           'Build-Tools 37.0.0 in its SDK Manager, and set ANDROID_HOME to the SDK folder ' +
           '(macOS: ~/Library/Android/sdk).',
       );
+    } else {
+      const exe = os === 'win32' ? '.exe' : '';
+      const required = [
+        ['platforms/android-37/android.jar', 'Android SDK Platform 37'],
+        ['build-tools/37.0.0/aapt2' + exe, 'Android SDK Build-Tools 37.0.0'],
+        ['platform-tools/adb' + exe, 'Android SDK Platform-Tools'],
+      ];
+      const missing = required.filter(([file]) => !existsSync(path.join(sdk, file)));
+      if (missing.length > 0) {
+        problems.push(
+          'Install the missing packages in Android Studio SDK Manager: ' +
+            missing.map(([, name]) => name).join(', ') +
+            '. Check that ANDROID_HOME names that SDK folder.',
+        );
+      }
     }
   }
   return problems;
@@ -156,7 +181,7 @@ function main() {
       console.log('✔ .env already exists; it was left unchanged.');
     } else {
       const example = readFileSync(path.join(root, '.env.example'), 'utf8');
-      writeFileSync(envFile, createEnv(example, values));
+      writeFileSync(envFile, createEnv(example, values), { flag: 'wx' });
       console.log('✔ Created .env (public values only; ignored by Git).');
       // @module auth:start
       console.log(`  Sign-in uses ${apiUrl} (Android emulator: ${androidUrl(apiUrl)}).`);

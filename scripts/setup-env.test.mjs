@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -20,7 +20,8 @@ after(() => {
 const project = () => {
   const root = mkdtempSync(path.join(tmpdir(), 'setup-env-'));
   temps.push(root);
-  writeFileSync(path.join(root, '.nvmrc'), `${process.versions.node}\n`);
+  writeFileSync(path.join(root, '.nvmrc'), '26\n');
+  writeFileSync(path.join(root, 'package.json'), '{"engines":{"node":">=26.15.0 <27"}}');
   return root;
 };
 const installed = (versions) => (command) => versions[command];
@@ -32,6 +33,13 @@ describe('createEnv', () => {
     assert.doesNotMatch(createEnv(example, { NOT_IN_EXAMPLE: 'x' }), /NOT_IN_EXAMPLE/);
     assert.match(apiUrlProblem('localhost:4000'), /absolute http\(s\) URL/);
     assert.equal(apiUrlProblem('http://localhost:4010'), undefined);
+  });
+
+  it('rejects credential-bearing URLs and invalid ports without echoing the input', () => {
+    const issue = apiUrlProblem('https://demo:placeholder@api.example.com');
+    assert.match(issue, /must not contain credentials/);
+    assert.doesNotMatch(issue, /demo|placeholder/);
+    for (const port of ['0', '65536', 'bad']) assert.ok(apiUrlProblem('http://localhost:' + port));
   });
 
   // @module auth:start
@@ -46,10 +54,29 @@ describe('createEnv', () => {
 });
 
 describe('checkSetup', () => {
-  const env = { ANDROID_HOME: tmpdir() };
-
   it('passes with every prerequisite present', () => {
+    const sdk = project();
+    for (const file of [
+      'platforms/android-37/android.jar',
+      'build-tools/37.0.0/aapt2',
+      'platform-tools/adb',
+    ]) {
+      const target = path.join(sdk, file);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, '');
+    }
+    const env = { ANDROID_HOME: sdk };
     assert.deepEqual(checkSetup(project(), { tools: installed(ready), os: 'darwin', env }), []);
+  });
+
+  it('lists the missing Android SDK packages even when the SDK directory exists', () => {
+    const issues = checkSetup(project(), {
+      platforms: ['android'],
+      tools: installed(ready),
+      env: { ANDROID_HOME: project() },
+    });
+    assert.equal(issues.length, 1);
+    assert.match(issues[0], /Platform 37.*Build-Tools 37\.0\.0.*Platform-Tools/);
   });
 
   it('explains a missing or old CocoaPods and a missing Xcode for iOS', () => {
@@ -78,5 +105,7 @@ describe('checkSetup', () => {
 
   it('explains a wrong Node.js version', () => {
     assert.match(nodeVersionProblem('26.15.0', '22.0.0'), /nvm install && nvm use/);
+    assert.match(nodeVersionProblem('>=26.15.0 <27', '26.13.1'), />=26\.15\.0 <27/);
+    assert.equal(nodeVersionProblem('>=26.15.0 <27', '26.15.0'), undefined);
   });
 });

@@ -84,8 +84,12 @@ To start Metro for an already installed development build: `npm start`.
 npm run auth:stub                    # http://127.0.0.1:4010, user demo@example.com / demo-password
 ```
 
-The development app environment uses the stub by default. See
-[docs/modules/auth.md](docs/modules/auth.md).
+Choose **Built-in stub** during initialization, or run
+`npm run setup -- --api-url http://localhost:4010` before creating `.env`.
+If `.env` already exists, set `EXPO_PUBLIC_API_URL=http://localhost:4010` there
+and restart Metro. Android emulators map development loopback URLs to the host.
+For the NestJS API, use the URL selected during setup and start that API instead.
+See [docs/modules/auth.md](docs/modules/auth.md).
 
 <!-- @module auth:end -->
 

@@ -38,11 +38,23 @@ export function createAuthConfig(
   raw: { apiUrl: string | undefined },
   appEnv: AppEnv,
   os: string,
+  device?: { Model: string; Fingerprint: string },
 ): AuthConfig {
   const apiUrl =
     emptyToUndefined(raw.apiUrl) ?? (appEnv === 'development' ? defaultStubUrl(os) : undefined);
   const parsed = parseConfig(schema(appEnv), { apiUrl }, 'auth');
-  return { apiUrl: parsed.apiUrl.replace(/\/+$/, '') };
+  const isLocalEmulator =
+    appEnv === 'development' &&
+    os === 'android' &&
+    device !== undefined &&
+    (/^(sdk_gphone|Android SDK built for |google_sdk)/i.test(device.Model) ||
+      /^(google\/sdk_gphone|generic\/(?:sdk|goldfish|ranchu))/i.test(device.Fingerprint));
+  const url = parsed.apiUrl.replace(/\/+$/, '');
+  return {
+    apiUrl: isLocalEmulator
+      ? url.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/i, '$110.0.2.2')
+      : url,
+  };
 }
 
 let cached: AuthConfig | undefined;
@@ -53,6 +65,7 @@ export function getAuthConfig(): AuthConfig {
     { apiUrl: process.env.EXPO_PUBLIC_API_URL },
     appConfig.appEnv,
     Platform.OS,
+    Platform.OS === 'android' ? Platform.constants : undefined,
   );
   return cached;
 }

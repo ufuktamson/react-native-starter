@@ -198,7 +198,7 @@ export function setPackageMetadata(pkg, inputs, removedModules, manifest) {
 }
 
 export function setCopyright(license, holder, year) {
-  return license.replace(/^Copyright \(c\) .*$/m, `Copyright (c) ${year} ${holder}`);
+  return license.replace(/^Copyright \(c\) .*$/m, () => `Copyright (c) ${year} ${holder}`);
 }
 
 /** Replaces the first level-one heading and the paragraph after it. */
@@ -905,7 +905,7 @@ function prepareLocalEnv(root, apiUrl = LOCAL_API_URL) {
   try {
     const example = readFileSync(path.join(root, '.env.example'), 'utf8');
     // A key the example lacks (auth not kept) is ignored.
-    writeFileSync(envFile, createEnv(example, { EXPO_PUBLIC_API_URL: apiUrl }));
+    writeFileSync(envFile, createEnv(example, { EXPO_PUBLIC_API_URL: apiUrl }), { flag: 'wx' });
     return { created: true, apiUrl };
   } catch (error) {
     return { created: false, apiUrl: undefined, error: error.message };
@@ -929,9 +929,9 @@ export function nextSteps(kept, env) {
     } else {
       lines.push(
         `  # Sign-in uses the API at ${env.apiUrl ?? LOCAL_API_URL}: start it first (Tamson NestJS: npm run start:dev).`,
-        '  # Android emulator: use 10.0.2.2 instead of localhost in .env (see the comment there).',
       );
     }
+    lines.push('  # Android emulators automatically map development loopback URLs to 10.0.2.2.');
   }
   lines.push(
     '  npm run ios                 # iOS simulator (runs pod install; macOS with Xcode)',
