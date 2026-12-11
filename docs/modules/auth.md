@@ -123,9 +123,10 @@ Keep consumers in auth-dependent features. Register downstream optional consumer
 `AUTH_LIVE_API_URL` (for example the NestJS starter) instead of the stub. It uses the real Axios
 client, hooks and session manager; only secure storage is in memory. It covers sign-in with an account
 registered on the web, server-side password errors in both languages, Problem Details, two isolated
-devices, refresh after real access-token expiry, sign-out and an API outage. The outage test needs
-`LIVE_API_STOP_COMMAND` and `LIVE_API_START_COMMAND`. `npm test` never runs it. engineering-standards'
-`scripts/integration/auth-integration.mjs` runs it together with the Next.js live journeys.
+devices, refresh after real access-token expiry, sign-out and an API outage. The outage test takes
+`LIVE_API_STOP_COMMAND` and `LIVE_API_START_COMMAND` as JSON arrays containing the executable followed
+by its arguments. The engineering-standards integration runner provides them. `npm run test:live`
+runs separately from `npm test`.
 
 ## Removing it
 

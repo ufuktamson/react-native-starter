@@ -250,8 +250,8 @@ Node 26.15.0, macOS arm64. No native build, device, Android or Maestro check was
     signed in with.
   - Server-side password errors appeared in English and Turkish, with Problem Details codes.
   - Two devices stayed isolated.
-  - After the access token really expired, three concurrent calls caused one rotation, and the old
-    token answered `SUPERSEDED`.
+  - After the access token really expired, three concurrent calls succeeded, the stored refresh
+    token changed and the old token answered `SUPERSEDED`.
   - After sign-out, refresh answered `INVALID`. During an API outage the session was `unavailable`,
     then it was restored.
 - **Fixes:** initialization re-verifies HEAD and a clean tree before applying; its test failed
@@ -262,3 +262,7 @@ Node 26.15.0, macOS arm64. No native build, device, Android or Maestro check was
   - actionlint 1.7.12 on both workflows: no findings.
 - **Deferred:** Android builds, APK and AAB signing, Maestro, native deep links and device visual
   checks (P4, P7). **Not run:** hosted GitHub Actions.
+
+The Phase 4 delta-review check ran only the live outage test against NestJS in Compose. It passed
+using a Compose workspace path with spaces, a dollar sign and shell metacharacters. The client
+restored the stored session after the API restarted.

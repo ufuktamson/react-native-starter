@@ -5,7 +5,7 @@
 // The real auth client (Axios, hooks, session manager) against a real API that implements
 // contracts/openapi.json, such as the NestJS starter. Only secure storage is replaced. Run with
 // `npm run test:live` and AUTH_LIVE_API_URL; see docs/modules/auth.md.
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 import { createHttpClient } from '@/core/http';
 import { toAppError } from '@/core/errors';
@@ -137,7 +137,7 @@ describe('auth client against the live API', () => {
     await expect(getCurrentUser(b.http)).resolves.toMatchObject({ email: second.email });
   });
 
-  it('refreshes once for concurrent requests after the access token really expires', async () => {
+  it('refreshes concurrent requests after the access token really expires', async () => {
     if (TTL_SECONDS === 0) throw new Error('Set LIVE_ACCESS_TOKEN_TTL_SECONDS.');
     const account = { email: uniqueEmail('mobile-expiry'), password: PASSWORD, displayName: 'E' };
     const { api, session, http, tokens } = client();
@@ -175,6 +175,8 @@ describe('auth client against the live API', () => {
     const stop = process.env.LIVE_API_STOP_COMMAND;
     const start = process.env.LIVE_API_START_COMMAND;
     if (!stop || !start) throw new Error('Set LIVE_API_STOP_COMMAND and LIVE_API_START_COMMAND.');
+    const [stopFile, ...stopArgs] = JSON.parse(stop) as [string, ...string[]];
+    const [startFile, ...startArgs] = JSON.parse(start) as [string, ...string[]];
     const account = { email: uniqueEmail('mobile-down'), password: PASSWORD, displayName: 'D' };
     const { api } = client();
     await api.registerUser(account);
@@ -184,12 +186,12 @@ describe('auth client against the live API', () => {
 
     // A restarted app: the refresh token is in secure storage, nothing is in memory.
     const restarted = createSessionManager({ api, tokens: memoryTokenStorage(stored) });
-    execSync(stop, { stdio: 'ignore' });
+    execFileSync(stopFile, stopArgs, { stdio: 'ignore' });
     try {
       await restarted.restore();
       expect(restarted.getState().status).toBe('unavailable');
     } finally {
-      execSync(start, { stdio: 'ignore' });
+      execFileSync(startFile, startArgs, { stdio: 'ignore' });
     }
     await restarted.restore();
     expect(restarted.getState().status).toBe('signedIn');
