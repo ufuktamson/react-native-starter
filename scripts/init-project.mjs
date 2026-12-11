@@ -297,10 +297,13 @@ export function profileChoices(manifest) {
     const modules = profileModules(manifest, choice.value);
     return { ...choice, modules, description: modules.length > 0 ? `${titles(modules)}.` : '' };
   });
-  const unique = choices.filter(
-    (choice, index) =>
-      choices.findIndex((other) => other.modules.join() === choice.modules.join()) === index,
-  );
+  // A profile identical to an earlier one is merged into it, and the earlier one names it.
+  const unique = [];
+  for (const choice of choices) {
+    const same = unique.find((other) => other.modules.join() === choice.modules.join());
+    if (same) same.description = `${same.description} Same as ${choice.label}.`.trim();
+    else unique.push(choice);
+  }
   if (names.length > 1) {
     unique.push({ value: 'custom', label: 'Custom', description: 'Choose each feature yourself.' });
   }

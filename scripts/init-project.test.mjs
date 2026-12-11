@@ -167,6 +167,8 @@ describe('profiles and next steps', () => {
       profileChoices(starterManifest).map((choice) => choice.value),
       ['recommended', 'minimal'],
     );
+    // The plan reports "full profile" for this selection, so the merged choice says so.
+    assert.equal(profileChoices(starterManifest)[0].description, 'Sign-in. Same as Full.');
     const several = {
       modules: { auth: { title: 'Sign-in', recommended: true }, maps: { title: 'Maps' } },
     };
