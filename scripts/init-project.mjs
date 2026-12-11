@@ -24,11 +24,30 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
 import { checkNativeDrift } from './check-native-drift.mjs';
-import { validateInputs } from './lib/identity.mjs';
+import {
+  deriveInputs,
+  toAppId,
+  toNativeName,
+  toScheme,
+  toSlug,
+  validateAppId,
+  validateDisplayName,
+  validateInputs,
+  validateName,
+  validatePackageName,
+  validateScheme,
+  validateSlug,
+} from './lib/identity.mjs';
+import { createPrompter, PromptCancelled } from './lib/prompt.mjs';
+import { apiUrlProblem, createEnv } from './setup-env.mjs';
+
+/** The Tamson NestJS API after its own `npm run setup`, as an iOS simulator reaches it. */
+const LOCAL_API_URL = 'http://localhost:4000';
+/** `npm run auth:stub`, as an iOS simulator reaches it. */
+const STUB_API_URL = 'http://localhost:4010';
 import { npmCommand, npxCommand, run, runRaw, runStreaming } from './lib/process.mjs';
 
 const MANIFEST = 'starter.modules.json';
@@ -227,11 +246,65 @@ export function validModuleSelections(manifest) {
   return selections;
 }
 
-export function deriveProfile(manifest, keptModules) {
+/** Modules each profile keeps; "custom" is any other selection. */
+export function profileModules(manifest, profile) {
   const all = Object.keys(manifest.modules);
-  if (keptModules.length === all.length) return 'full';
-  if (keptModules.length === 0) return 'minimal';
-  return 'custom';
+  if (profile === 'full') return all;
+  if (profile === 'minimal') return [];
+  if (profile === 'recommended') return all.filter((name) => manifest.modules[name].recommended);
+  throw new Error(`Unknown profile "${profile}"`);
+}
+
+export function deriveProfile(manifest, keptModules) {
+  const same = (profile) => profileModules(manifest, profile).join() === keptModules.join();
+  // Full first: when every module is recommended, the full profile keeps its name.
+  return ['full', 'minimal', 'recommended'].find(same) ?? 'custom';
+}
+
+/**
+ * Selecting a module also selects what it needs; deselecting one also deselects what needs it.
+ * Returns the selection in manifest order.
+ */
+export function toggleModule(manifest, kept, name, on) {
+  const next = new Set(kept);
+  const visit = (current) => {
+    if (on ? next.has(current) : !next.has(current)) return;
+    if (on) next.add(current);
+    else next.delete(current);
+    const related = on
+      ? (manifest.modules[current].dependsOn ?? [])
+      : Object.keys(manifest.modules).filter((other) =>
+          (manifest.modules[other].dependsOn ?? []).includes(current),
+        );
+    for (const other of related) visit(other);
+  };
+  visit(name);
+  return Object.keys(manifest.modules).filter((module) => next.has(module));
+}
+
+/**
+ * The profile menu: Recommended, Full, Minimal and Custom, without entries that would repeat
+ * another one's modules (with a single optional module, Recommended equals Full).
+ */
+export function profileChoices(manifest) {
+  const names = Object.keys(manifest.modules);
+  const titles = (list) => list.map((name) => manifest.modules[name].title).join(', ');
+  const choices = [
+    { value: 'recommended', label: 'Recommended' },
+    { value: 'full', label: 'Full' },
+    { value: 'minimal', label: 'Minimal' },
+  ].map((choice) => {
+    const modules = profileModules(manifest, choice.value);
+    return { ...choice, modules, description: modules.length > 0 ? `${titles(modules)}.` : '' };
+  });
+  const unique = choices.filter(
+    (choice, index) =>
+      choices.findIndex((other) => other.modules.join() === choice.modules.join()) === index,
+  );
+  if (names.length > 1) {
+    unique.push({ value: 'custom', label: 'Custom', description: 'Choose each feature yourself.' });
+  }
+  return unique;
 }
 
 // --- File helpers ----------------------------------------------------------------------------
@@ -313,58 +386,138 @@ function parseArgs(argv) {
   return args;
 }
 
-const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+const firstProblem = (problems) => problems[0];
 
-async function promptInputs(manifest) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (question, fallback) => {
-    const answer = (
-      await rl.question(fallback ? `${question} (${fallback}): ` : `${question}: `)
-    ).trim();
-    return answer === '' ? fallback : answer;
-  };
-  try {
-    const name = await ask('App name for the native projects, PascalCase (e.g. AcmeField)');
-    const displayName = await ask('Display name shown under the icon', name);
-    const slug = await ask('Expo slug', kebab(name ?? ''));
-    const scheme = await ask('URL scheme', (name ?? '').toLowerCase());
-    const androidApplicationId = await ask('Android application ID (e.g. com.acme.field)');
-    const iosBundleIdentifier = await ask('iOS bundle identifier', androidApplicationId);
-    const packageName = await ask('npm package name', slug);
-    const description = await ask('One-sentence description');
-    const copyrightHolder = await ask('Copyright holder (LICENSE)');
-    const modules = [];
-    for (const [moduleName, module] of Object.entries(manifest.modules)) {
-      const keep = await ask(
-        `Keep optional module "${moduleName}"? ${module.description} [y/n]`,
-        'y',
-      );
-      if (/^y/i.test(keep)) modules.push(moduleName);
-    }
-    return {
-      name,
-      displayName,
-      slug,
-      scheme,
-      androidApplicationId,
-      iosBundleIdentifier,
-      packageName,
-      description,
-      copyrightHolder,
-      modules,
-    };
-  } finally {
-    rl.close();
-  }
+async function promptModules(prompter, manifest) {
+  const choices = profileChoices(manifest);
+  choices.find((choice) => choice.value === 'minimal').description =
+    'No optional features: settings, themes and languages only.';
+  const profile = await prompter.select('Which features do you want?', choices);
+  if (profile !== 'custom') return profileModules(manifest, profile);
+  return prompter.multiSelect(
+    'Choose the features to keep',
+    Object.keys(manifest.modules).map((name) => ({
+      value: name,
+      label: manifest.modules[name].title,
+      description: manifest.modules[name].description,
+    })),
+    {
+      initial: profileModules(manifest, 'recommended'),
+      toggle: (kept, name, on) => toggleModule(manifest, kept, name, on),
+      validate: (kept) => moduleSelectionProblems(manifest, kept)[0],
+    },
+  );
 }
 
-async function confirm(question) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return /^y/i.test((await rl.question(`${question} [y/N]: `)).trim());
-  } finally {
-    rl.close();
+async function promptInputs(manifest, prompter) {
+  prompter.heading('Set up your React Native app');
+  prompter.note(
+    'A few questions; press Enter to accept a suggestion. Identifiers are derived for you.',
+  );
+  const displayName = await prompter.text('App name', {
+    hint: 'Shown under the app icon, e.g. "Acme Field".',
+    validate: (value) =>
+      firstProblem(validateDisplayName(value)) ??
+      (toSlug(value) ? undefined : 'Use at least one Latin letter or digit'),
+  });
+  const description = await prompter.text('One-sentence description', {
+    initial: `${displayName}, a mobile app built with Expo and React Native.`,
+    hint: 'Used in README.md and package.json.',
+    validate: (value) => (value ? undefined : 'A description is required'),
+  });
+  const copyrightHolder = await prompter.text('Copyright holder', {
+    hint:
+      "Who owns this code: your full name, or your company's legal name. It goes into the MIT " +
+      'LICENSE as "Copyright (c) <year> <holder>". Ask your employer or client if unsure.',
+    validate: (value) => (value ? undefined : 'Enter the owner as it should appear in LICENSE'),
+  });
+  let slug = toSlug(displayName);
+  const domain = await prompter.text("Your organization's domain", {
+    hint:
+      'App stores identify the app by this domain reversed, e.g. acme.com gives ' +
+      `com.acme.${slug.replaceAll('-', '')}. Use a domain you or your company control; the ` +
+      'identifier cannot change once the app is published. No domain? One you own, such as ' +
+      'your-name.github.io, works too.',
+    validate: (value) => {
+      const id = toAppId(value, slug);
+      if (!id) return 'Enter a domain such as acme.com';
+      return firstProblem(validateAppId(id, 'The resulting identifier'));
+    },
+  });
+  const modules = await promptModules(prompter, manifest);
+  let localApiUrl;
+  if (modules.includes('auth')) {
+    localApiUrl = await prompter.select('Which API should sign-in use during development?', [
+      {
+        value: LOCAL_API_URL,
+        label: 'Tamson NestJS API',
+        description: `The API from create-tamson-app, at ${LOCAL_API_URL} (its default).`,
+      },
+      {
+        value: STUB_API_URL,
+        label: 'Built-in stub',
+        description: 'No backend needed: run "npm run auth:stub" beside the app.',
+      },
+      { value: 'other', label: 'Another URL' },
+    ]);
+    if (localApiUrl === 'other') {
+      localApiUrl = await prompter.text('API URL', {
+        initial: LOCAL_API_URL,
+        validate: apiUrlProblem,
+      });
+    }
   }
+
+  let name = toNativeName(displayName);
+  let scheme = toScheme(slug);
+  let appId = toAppId(domain, slug);
+  let packageName = slug;
+  prompter.note(
+    `Technical settings: app ID ${appId}, native project ${name}, URL scheme ${scheme}://, ` +
+      `Expo slug and npm package ${slug}.`,
+  );
+  const review = await prompter.select('Technical settings', [
+    { value: false, label: 'Use these suggestions', description: 'Recommended.' },
+    { value: true, label: 'Review and change them' },
+  ]);
+  if (review) {
+    appId = await prompter.text('App identifier (iOS bundle ID and Android application ID)', {
+      initial: appId,
+      hint: 'Lowercase reverse-DNS; the same on both platforms.',
+      validate: (value) => firstProblem(validateAppId(value)),
+    });
+    name = await prompter.text('Native project name', {
+      initial: name,
+      hint: 'PascalCase; names the Xcode project and the Android Gradle project.',
+      validate: (value) => firstProblem(validateName(value)),
+    });
+    slug = await prompter.text('Expo slug', {
+      initial: slug,
+      validate: (value) => firstProblem(validateSlug(value)),
+    });
+    scheme = await prompter.text('URL scheme for deep links', {
+      initial: toScheme(slug),
+      hint: 'Links such as <scheme>://settings open the app.',
+      validate: (value) => firstProblem(validateScheme(value)),
+    });
+    packageName = await prompter.text('npm package name', {
+      initial: slug,
+      validate: (value) => firstProblem(validatePackageName(value)),
+    });
+  }
+  return {
+    name,
+    displayName,
+    slug,
+    scheme,
+    androidApplicationId: appId,
+    iosBundleIdentifier: appId,
+    packageName,
+    description,
+    copyrightHolder,
+    modules,
+    ...(localApiUrl ? { localApiUrl } : {}),
+  };
 }
 
 // --- Lifecycle -------------------------------------------------------------------------------
@@ -406,6 +559,13 @@ function stepValidate(args, inputs, manifest) {
   problems.push(...result.problems);
   const kept = Array.isArray(inputs.modules) ? inputs.modules : [];
   problems.push(...moduleSelectionProblems(manifest, kept));
+  if (inputs.localApiUrl !== undefined) {
+    const issue =
+      typeof inputs.localApiUrl === 'string'
+        ? apiUrlProblem(inputs.localApiUrl)
+        : 'localApiUrl must be a URL';
+    if (issue) problems.push(`localApiUrl: ${issue}`);
+  }
   if (problems.length > 0) throw new StepError(1, `Invalid input:\n  - ${problems.join('\n  - ')}`);
   for (const warning of result.warnings) log(`Warning: ${warning}`);
   const removed = Object.keys(manifest.modules).filter((name) => !kept.includes(name));
@@ -735,6 +895,51 @@ with "git status". To return to HEAD, review and run these commands yourself:
 Then run "npm run init" again.`);
 }
 
+/** Creates the local .env (public values, ignored by Git) unless one exists. */
+function prepareLocalEnv(root, apiUrl = LOCAL_API_URL) {
+  const envFile = path.join(root, '.env');
+  if (existsSync(envFile)) return { created: false, apiUrl: undefined };
+  try {
+    const example = readFileSync(path.join(root, '.env.example'), 'utf8');
+    // A key the example lacks (auth not kept) is ignored.
+    writeFileSync(envFile, createEnv(example, { EXPO_PUBLIC_API_URL: apiUrl }));
+    return { created: true, apiUrl };
+  } catch (error) {
+    return { created: false, apiUrl: undefined, error: error.message };
+  }
+}
+
+/** The commands that take a fresh project to a running app, in order. */
+export function nextSteps(kept, env) {
+  const lines = [
+    env.created
+      ? 'Created .env (public values only; ignored by Git).'
+      : `.env was not created${env.error ? ` (${env.error})` : ''}: run "npm run setup".`,
+    '',
+    'Next steps',
+    '  nvm use                     # Node.js version from .nvmrc (or fnm use / volta)',
+    '  npm run setup               # checks Xcode, CocoaPods, JDK 17 and the Android SDK',
+  ];
+  if (kept.includes('auth')) {
+    if (env.apiUrl === STUB_API_URL) {
+      lines.push('  npm run auth:stub           # local sign-in API (keep it running)');
+    } else {
+      lines.push(
+        `  # Sign-in uses the API at ${env.apiUrl ?? LOCAL_API_URL}: start it first (Tamson NestJS: npm run start:dev).`,
+        '  # Android emulator: use 10.0.2.2 instead of localhost in .env (see the comment there).',
+      );
+    }
+  }
+  lines.push(
+    '  npm run ios                 # iOS simulator (runs pod install; macOS with Xcode)',
+    '  npm run android             # Android emulator (JDK 17, Android SDK)',
+    '',
+    'Release signing: docs/release-signing.md. Optional EAS recipe: docs/modules/eas.md.',
+    'Commit the changes ("git status" lists them); create-tamson-app commits them for you.',
+  );
+  return lines.join('\n');
+}
+
 export async function main(argv = process.argv.slice(2), { cwd = process.cwd() } = {}) {
   const args = parseArgs(argv);
   if (args.help) {
@@ -746,9 +951,19 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
   const root = run('git', ['rev-parse', '--show-toplevel'], { cwd });
   const manifest = readJson(path.join(root, MANIFEST));
   const previousIdentity = readJson(path.join(root, 'app.identity.json'));
-  const inputs = args.config
-    ? readJson(path.resolve(cwd, args.config))
-    : await promptInputs(manifest);
+  const prompter = args.config ? undefined : createPrompter();
+  let inputs;
+  try {
+    inputs = args.config
+      ? deriveInputs(readJson(path.resolve(cwd, args.config)))
+      : await promptInputs(manifest, prompter);
+  } catch (error) {
+    prompter?.close();
+    if (!(error instanceof PromptCancelled)) throw error;
+    log('Cancelled; nothing was changed.');
+    return 1;
+  }
+  const started = Date.now();
 
   let staging;
   let applied = false;
@@ -756,18 +971,25 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
     const plan = stepValidate(args, inputs, manifest);
     console.log(`
 [init] Plan
-  name ${inputs.name}, display name "${inputs.displayName}", slug ${inputs.slug}, scheme ${inputs.scheme}
-  iOS ${inputs.iosBundleIdentifier}, Android ${inputs.androidApplicationId}, npm ${inputs.packageName}
-  profile ${plan.profile}; keep [${plan.kept.join(', ')}]; remove [${plan.removed.join(', ')}]`);
+  App          ${inputs.displayName} (native project ${inputs.name}, slug ${inputs.slug}, npm ${inputs.packageName})
+  Identifiers  iOS ${inputs.iosBundleIdentifier}, Android ${inputs.androidApplicationId}, scheme ${inputs.scheme}://
+  Features     ${plan.kept.map((name) => manifest.modules[name].title).join(', ') || 'none'} (${plan.profile} profile)
+  Modules      keep [${plan.kept.join(', ')}]; remove [${plan.removed.join(', ')}]`);
     const head = await stepSafety(root);
     if (args.dryRun) {
       log('Dry run: steps 1-2 passed; nothing was written.');
       return 0;
     }
-    if (!args.yes && !args.config && !(await confirm('Initialize the project with this plan?'))) {
-      log('Cancelled; nothing was changed.');
-      return 1;
+    if (prompter && !args.yes) {
+      const proceed = await prompter
+        .confirm('Create the project with this plan?')
+        .catch(() => false);
+      if (!proceed) {
+        log('Cancelled; nothing was changed.');
+        return 1;
+      }
     }
+    prompter?.close();
     const starterPkg = readJson(path.join(root, 'package.json'));
     const staged = stepStage(root, head, inputs, plan, manifest, previousIdentity);
     staging = staged.staging;
@@ -800,14 +1022,11 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd() }
       return manifest.setupOnly.paths.filter((file) => existsSync(path.join(root, file)));
     });
     if (leftovers.length > 0) log(`Delete these setup-only files by hand: ${leftovers.join(', ')}`);
+    const env = prepareLocalEnv(root, inputs.localApiUrl);
+    const seconds = Math.round((Date.now() - started) / 1000);
     console.log(`
-[init] Done: ${inputs.displayName} (${plan.profile} profile). Review with "git status", then commit.
-
-Next steps
-  cd ios && pod install && cd ..     # macOS, once
-  npm run ios                         # iOS simulator
-  npm run android                     # Android emulator
-  Release signing: docs/release-signing.md. Optional EAS recipe: docs/modules/eas.md.`);
+[init] Done in ${seconds} s: ${inputs.displayName} (${plan.profile} profile).
+${nextSteps(plan.kept, env)}`);
     return 0;
   } catch (error) {
     const number = error instanceof StepError ? error.step : '?';
@@ -820,6 +1039,7 @@ Next steps
       );
     return 1;
   } finally {
+    prompter?.close();
     if (staging && !args.keepStaging) rmSync(staging, { recursive: true, force: true });
     else if (staging) log(`Staging kept at ${staging}`);
   }

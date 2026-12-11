@@ -21,6 +21,18 @@ Interactive prompts, or `--config <file>` with the fields shown in the README. V
 
 Different iOS and Android identifiers need `--allow-different-ids` (or `"allowDifferentIds": true`).
 
+In a config file, `name`, `slug`, `scheme` and `packageName` are derived from `displayName` when
+omitted, and one store identifier from the other; given values always win. `localApiUrl`
+(optional, only with `auth`) sets `EXPO_PUBLIC_API_URL` in the local `.env`.
+
+The interactive run asks for the app name, a description (suggested), the copyright holder (never
+suggested: it is a legal statement), the organization's domain (the app identifier is that domain
+reversed plus the slug, the same on both platforms), a feature profile and, with sign-in, the API
+to use in development. The derived identifiers can be reviewed under "Technical settings". Each
+answer is checked as it is given; on a terminal, menus use the arrow keys. After a successful run,
+`.env` is created (`npm run setup`, which stays in the project and checks Xcode, CocoaPods, JDK 17
+and the Android SDK before `npm run ios` and `npm run android`) and the next steps are printed.
+
 ## Steps
 
 1. **Validate** inputs, Node.js and npm.

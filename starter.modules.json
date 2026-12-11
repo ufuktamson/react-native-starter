@@ -25,7 +25,9 @@
   },
   "modules": {
     "auth": {
-      "description": "Sign-in, registration and sign-out against the reference auth API; refresh token in SecureStore, single-flight refresh, one retry boundary.",
+      "title": "Sign-in",
+      "recommended": true,
+      "description": "Sign-up, sign-in and sign-out against your API; the refresh token is kept in the device's secure storage. Works with the Tamson NestJS API or a local stub.",
       "dependsOn": [],
       "paths": [
         "src/features/auth",

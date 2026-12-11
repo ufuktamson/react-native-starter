@@ -131,6 +131,8 @@ export default defineConfig(
         clearTimeout: 'readonly',
         Buffer: 'readonly',
         fetch: 'readonly',
+        AbortController: 'readonly',
+        setImmediate: 'readonly',
       },
     },
   },

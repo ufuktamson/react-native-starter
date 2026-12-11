@@ -61,13 +61,16 @@ Example `init.json` (all fields required; `modules` lists the optional modules t
 ## Quick start
 
 ```sh
+nvm install && nvm use               # Node.js from .nvmrc (or fnm use / volta)
 npm ci
-cd ios && pod install && cd ..       # macOS only
+npm run setup                        # creates .env; checks Xcode, CocoaPods, JDK 17, Android SDK
 npm run ios                          # or: npm run android
 ```
 
-`npm run ios` and `npm run android` build the development client, install it and start Metro. The
-app runs without a `.env` file and without network access. Measured on the review machine (Apple silicon,
+`npm run ios` and `npm run android` first check that platform's prerequisites and name the fix
+(for example `brew install cocoapods`), then build the development client, install it and start
+Metro. `npm run ios` runs `pod install` itself when needed. The app runs without network access;
+`npm run setup` never overwrites `.env`, which holds only public values. Measured on the review machine (Apple silicon,
 warm npm and CocoaPods caches, no Xcode build cache) on 2026-12-10: `npm ci` 6 s, `pod install` 22 s,
 first iOS debug build 95 s; about 2 minutes from clone to a built app.
 

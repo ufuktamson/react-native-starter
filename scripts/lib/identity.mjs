@@ -190,3 +190,99 @@ export function validateInputs(inputs, { allowDifferentIds = false } = {}) {
   }
   return { problems, warnings };
 }
+
+// --- Derived defaults (the interactive suggestions and the defaults of --config files) ---------
+
+const FOLD = {
+  ı: 'i',
+  İ: 'I',
+  ß: 'ss',
+  æ: 'ae',
+  Æ: 'AE',
+  ø: 'o',
+  Ø: 'O',
+  đ: 'd',
+  Đ: 'D',
+  ł: 'l',
+  Ł: 'L',
+};
+
+/** Latin letters without accents ("Açık Saha" becomes "Acik Saha"), for identifiers. */
+function asciiFold(value) {
+  return value
+    .replace(/[ıİßæÆøØđĐłŁ]/g, (letter) => FOLD[letter])
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '');
+}
+
+const words = (value) =>
+  asciiFold(value)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+
+/** "Açık Saha" becomes "AcikSaha" (native project name); "App" fills a name that is too short. */
+export function toNativeName(displayName) {
+  let name = words(displayName)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join('');
+  if (!/^[A-Z]/.test(name)) name = `App${name}`;
+  name = name.slice(0, 30);
+  return name.length >= 2 ? name : `${name}App`;
+}
+
+/** "Açık Saha" becomes "acik-saha" (Expo slug and npm name, at most 40 characters). */
+export function toSlug(displayName) {
+  return words(displayName).join('-').toLowerCase().slice(0, 40).replace(/-+$/, '');
+}
+
+/** "acik-saha" becomes "aciksaha" (deep link scheme). */
+export function toScheme(slug) {
+  const scheme = slug.replaceAll('-', '').replace(/^[^a-z]+/, '');
+  if (!scheme) return 'app';
+  return RESERVED_SCHEMES.has(scheme) ? `${scheme}app` : scheme;
+}
+
+/**
+ * "acme.com" and slug "acik-saha" become "com.acme.aciksaha". The domain must be one the owner
+ * controls: it identifies the app in the stores and cannot change after publication, so it is
+ * never suggested. Returns undefined when nothing usable remains.
+ */
+export function toAppId(domain, slug) {
+  const segment = (value) => {
+    const clean = asciiFold(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+    if (!clean) return '';
+    const lettered = /^[a-z]/.test(clean) ? clean : `a${clean}`;
+    return RESERVED_SEGMENTS.has(lettered) ? `${lettered}app` : lettered;
+  };
+  const host = domain
+    .trim()
+    .replace(/^[a-z]+:\/\//i, '')
+    .split(/[/:]/)[0]
+    .replace(/^www\./i, '');
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(asciiFold(host))) return undefined;
+  const parts = host.split('.').map(segment).filter(Boolean).reverse();
+  const app = segment(slug.replaceAll('-', '')) || 'app';
+  return parts.length > 0 ? [...parts, app].join('.') : undefined;
+}
+
+/**
+ * Fills inputs that can be derived and were not given: name, slug, scheme and packageName from
+ * displayName, and one store identifier from the other. Given values always win, so existing
+ * config files keep their meaning.
+ */
+export function deriveInputs(inputs) {
+  const derived = { ...inputs };
+  if (typeof derived.displayName === 'string' && words(derived.displayName).length > 0) {
+    derived.name ??= toNativeName(derived.displayName);
+    derived.slug ??= toSlug(derived.displayName);
+  }
+  if (typeof derived.slug === 'string') {
+    derived.scheme ??= toScheme(derived.slug);
+    derived.packageName ??= derived.slug;
+  }
+  derived.iosBundleIdentifier ??= derived.androidApplicationId;
+  derived.androidApplicationId ??= derived.iosBundleIdentifier;
+  return derived;
+}

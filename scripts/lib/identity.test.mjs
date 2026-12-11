@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  deriveInputs,
+  toAppId,
+  toNativeName,
+  toScheme,
+  toSlug,
   validateAppId,
   validateDisplayName,
   validateInputs,
@@ -136,5 +141,51 @@ describe('validateInputs', () => {
       copyrightHolder: ' ',
     });
     assert.ok(problems.length >= 5, problems.join('\n'));
+  });
+});
+
+describe('derived defaults', () => {
+  it('derives valid identifiers from any app name and a domain the owner gives', () => {
+    for (const [displayName, domain, name, slug, scheme, appId] of [
+      ['Açık Saha', 'acme.com', 'AcikSaha', 'acik-saha', 'aciksaha', 'com.acme.aciksaha'],
+      ['123 go', 'https://www.acme.com.tr/x', 'App123Go', '123-go', 'go', 'tr.com.acme.a123go'],
+      ['Do', 'int.example.org', 'Do', 'do', 'do', 'org.example.intapp.doapp'],
+      ['Expo', 'x.io', 'Expo', 'expo', 'expoapp', 'io.x.expo'],
+    ]) {
+      assert.equal(toNativeName(displayName), name);
+      assert.equal(toSlug(displayName), slug);
+      assert.equal(toScheme(slug), scheme);
+      assert.equal(toAppId(domain, slug), appId);
+      assert.deepEqual(validateAppId(appId), []);
+    }
+    assert.equal(toAppId('...', 'app'), undefined);
+    assert.equal(toAppId('not a domain!', 'app'), undefined);
+    assert.equal(toAppId('localhost', 'app'), undefined);
+  });
+
+  it('fills only what a config file leaves out', () => {
+    const derived = deriveInputs({
+      displayName: 'Acme Field',
+      androidApplicationId: 'com.acme.field',
+    });
+    assert.deepEqual(derived, {
+      displayName: 'Acme Field',
+      name: 'AcmeField',
+      slug: 'acme-field',
+      scheme: 'acmefield',
+      packageName: 'acme-field',
+      androidApplicationId: 'com.acme.field',
+      iosBundleIdentifier: 'com.acme.field',
+    });
+    const explicit = {
+      name: 'Field',
+      displayName: 'Acme Field',
+      slug: 'field',
+      scheme: 'acme',
+      packageName: 'acme-app',
+      iosBundleIdentifier: 'com.acme.ios',
+      androidApplicationId: 'com.acme.android',
+    };
+    assert.deepEqual(deriveInputs(explicit), explicit);
   });
 });

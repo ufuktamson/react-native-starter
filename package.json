@@ -11,7 +11,10 @@
   },
   "scripts": {
     "start": "expo start --dev-client",
+    "setup": "node scripts/setup-env.mjs",
+    "preios": "node scripts/setup-env.mjs --check ios",
     "ios": "expo run:ios",
+    "preandroid": "node scripts/setup-env.mjs --check android",
     "android": "expo run:android",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

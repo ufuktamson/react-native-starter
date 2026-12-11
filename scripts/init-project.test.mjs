@@ -12,6 +12,9 @@ import {
   identityReplacements,
   main,
   moduleSelectionProblems,
+  nextSteps,
+  profileChoices,
+  profileModules,
   removeSetupBlocks,
   replaceIdentity,
   setCopyright,
@@ -149,6 +152,41 @@ describe('module selections', () => {
     assert.deepEqual(moduleSelectionProblems(starterManifest, ['auth', 'auth']), [
       'Module "auth" is listed twice',
     ]);
+  });
+});
+
+describe('profiles and next steps', () => {
+  const starterManifest = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, '..', 'starter.modules.json'), 'utf8'),
+  );
+
+  it('offers Recommended and Minimal when the only module is recommended', () => {
+    assert.deepEqual(profileModules(starterManifest, 'recommended'), ['auth']);
+    assert.equal(deriveProfile(starterManifest, ['auth']), 'full');
+    assert.deepEqual(
+      profileChoices(starterManifest).map((choice) => choice.value),
+      ['recommended', 'minimal'],
+    );
+    const several = {
+      modules: { auth: { title: 'Sign-in', recommended: true }, maps: { title: 'Maps' } },
+    };
+    assert.deepEqual(
+      profileChoices(several).map((choice) => choice.value),
+      ['recommended', 'full', 'minimal', 'custom'],
+    );
+    assert.equal(deriveProfile(several, ['auth']), 'recommended');
+  });
+
+  it('lists the commands to a running app for the chosen API', () => {
+    const nest = nextSteps(['auth'], { created: true, apiUrl: 'http://localhost:4000' });
+    assert.match(nest, /Sign-in uses the API at http:\/\/localhost:4000/);
+    assert.match(nest, /10\.0\.2\.2/);
+    assert.match(nest, /npm run setup .*CocoaPods/);
+    assert.match(
+      nextSteps(['auth'], { created: true, apiUrl: 'http://localhost:4010' }),
+      /auth:stub/,
+    );
+    assert.doesNotMatch(nextSteps([], { created: true }), /Sign-in|auth:stub/);
   });
 });
 
