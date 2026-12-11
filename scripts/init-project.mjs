@@ -435,8 +435,8 @@ async function promptInputs(manifest, prompter) {
   });
   const copyrightHolder = await prompter.text('Who owns this code?', {
     hint:
-      'Enter the person or organization that owns this code, for example Maya Chen or Acme Ltd. ' +
-      'This name goes in the MIT license. Check with your employer or client if you are unsure.',
+      'Enter the person or company that owns the code, for example Maya Chen or Acme Ltd. ' +
+      'The name you enter appears in the MIT license. Check with your employer or client if you are unsure.',
     validate: (value) => (value ? undefined : 'Enter the owner as it should appear in LICENSE'),
   });
   let slug = toSlug(displayName);
@@ -711,8 +711,14 @@ export function stageProject(
 
 async function stepDependencies(project) {
   step(4, 'Reconcile dependencies (npm install, then npm ci)');
-  await runStreaming(npmCommand, ['install', '--no-audit', '--no-fund'], { cwd: project });
-  await runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: project });
+  await runStreaming(npmCommand, ['install', '--no-audit', '--no-fund'], {
+    cwd: project,
+    operation: 'Resolve dependencies',
+  });
+  await runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], {
+    cwd: project,
+    operation: 'Install locked dependencies',
+  });
 }
 
 async function stepRegenerate(project) {
@@ -823,7 +829,10 @@ export function findResidue(project, { manifest, removed, previousIdentity }) {
 async function stepVerifyStaging(project, identity, context) {
   step(6, 'Validate the staged project');
   try {
-    await runStreaming(npmCommand, ['run', 'validate'], { cwd: project });
+    await runStreaming(npmCommand, ['run', 'validate'], {
+      cwd: project,
+      operation: 'Verify staged project',
+    });
   } catch (error) {
     throw new StepError(6, 'npm run validate failed in staging', error.output);
   }
@@ -853,7 +862,10 @@ function stepApply(root, project, record) {
   log(
     'Files applied; ignored local files (.env, android/local.properties, ios/.xcode.env.local) were left in place',
   );
-  return runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], { cwd: root }).then(() => {
+  return runStreaming(npmCommand, ['ci', '--no-audit', '--no-fund'], {
+    cwd: root,
+    operation: 'Install project dependencies',
+  }).then(() => {
     writeJson(path.join(root, MARKER_FILE), record);
     log(`Wrote ${MARKER_FILE}`);
   });
