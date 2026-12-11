@@ -38,8 +38,8 @@ Different iOS and Android identifiers need `--allow-different-ids` (or `"allowDi
    starter scheme.
 7. **Apply** to the working tree: delete files the new project no longer has, copy staged files
    (ignored local files such as `.env` stay), `npm ci`, write `.starter-kit.json`.
-8. **Clean up** setup-only files (this script, the drift check, the module manifest, starter-only
-   README sections and CI jobs), then lint and typecheck.
+8. **Clean up** setup-only files (this script, the drift check, the module matrix check, the module
+   manifest, starter-only README sections and CI jobs), then lint and typecheck.
 
 Nothing is committed, pushed or sent anywhere. Steps 1–6 never touch the working tree: a failure
 there prints the cause and leaves your files as they were. If step 7 fails, the script prints the
@@ -47,6 +47,19 @@ Git commands that restore `HEAD` and leaves running them to you.
 
 Options: `--dry-run` (steps 1–2 and the plan only), `--yes` (skip the confirmation),
 `--keep-staging` (keep the temp directory for inspection).
+
+## Module selections
+
+`modules` may keep any selection that includes each module's `dependsOn`; with `auth` as the only
+optional module, that is `[]` and `["auth"]`. Step 1 rejects unknown and repeated names and missing
+dependencies, with the fix in the message.
+
+`npm run check:modules` (starter only) checks every valid selection without installing anything.
+It stages each one exactly as step 3 does, links this checkout's `node_modules`, and runs Prettier,
+lint, typecheck, Knip, the script tests and the residue check. `--tests` adds
+`npm run test:coverage`, and `--only auth` checks one selection. CI runs it after
+`npm run validate`. Dependency installation, `expo prebuild` and the native identity check stay
+with the real initializer, which CI runs for both profiles.
 
 ## Before running it
 

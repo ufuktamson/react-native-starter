@@ -11,11 +11,13 @@ import {
   findResidue,
   identityReplacements,
   main,
+  moduleSelectionProblems,
   removeSetupBlocks,
   replaceIdentity,
   setCopyright,
   setPackageMetadata,
   setReadmeTitle,
+  validModuleSelections,
   verifyNativeIdentity,
   verifyWorkspaceSafety,
 } from './init-project.mjs';
@@ -119,6 +121,34 @@ describe('applyModuleMarkers', () => {
       () => applyModuleMarkers(`// ${MARK} auth:start\nx`, { removed: ['auth'], kept: [] }),
       /Unterminated/,
     );
+  });
+});
+
+describe('module selections', () => {
+  const starterManifest = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, '..', 'starter.modules.json'), 'utf8'),
+  );
+  // A manifest with a dependency, to cover the rule the starter's own module does not need yet.
+  const chained = { modules: { auth: {}, profile: { dependsOn: ['auth'] } } };
+
+  it('accepts both selections of the starter and every dependency-complete one', () => {
+    assert.deepEqual(validModuleSelections(starterManifest), [[], ['auth']]);
+    assert.deepEqual(
+      validModuleSelections(chained).map((kept) => kept.join()),
+      ['', 'auth', 'auth,profile'],
+    );
+  });
+
+  it('rejects missing dependencies, unknown and repeated names with a way out', () => {
+    assert.deepEqual(moduleSelectionProblems(chained, ['profile']), [
+      'Module "profile" requires "auth": keep "auth" too, or remove "profile"',
+    ]);
+    assert.deepEqual(moduleSelectionProblems(starterManifest, ['payments']), [
+      'Unknown module "payments" (modules: auth)',
+    ]);
+    assert.deepEqual(moduleSelectionProblems(starterManifest, ['auth', 'auth']), [
+      'Module "auth" is listed twice',
+    ]);
   });
 });
 

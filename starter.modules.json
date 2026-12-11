@@ -16,11 +16,12 @@
       "scripts/init-project.test.mjs",
       "scripts/check-native-drift.mjs",
       "scripts/check-native-drift.test.mjs",
+      "scripts/check-module-matrix.mjs",
       "scripts/lib",
       "starter.modules.json",
       ".github/ci"
     ],
-    "scripts": ["init", "check:native"]
+    "scripts": ["init", "check:native", "check:modules"]
   },
   "modules": {
     "auth": {
