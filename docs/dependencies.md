@@ -120,3 +120,12 @@ on atypical checkouts and excess work on untrusted trees. Keep build and test ch
 from secrets. Keep running those
 jobs with read-only permissions and track supported updates through Renovate. Retain Expo SDK 58
 pins and avoid forced overrides.
+
+Re-checked on 2026-12-11 against the open Dependabot alerts; none has a fix inside the current
+ranges. The newest `react-native-svg` (15.16.2) still requires `css-select` ^5.1.0, which uses
+`css-what` 6; the patched `css-what` 8.1.0 is two major versions ahead and ESM-only. That parser is
+loaded only through the `react-native-svg/css` entry point, which the starter does not import.
+`@expo/fingerprint` 0.22.0 is the newest release and requires `minimatch` ^10.2.6, while both
+`minimatch` fixes exist only in the rewritten `minimatch` 11. The `glob` fixes exist only in 13.0.7
+and 14.0.6, and `babel-plugin-istanbul` 8 still requires `test-exclude` 7 with `glob` 10. The
+decision above stands.
