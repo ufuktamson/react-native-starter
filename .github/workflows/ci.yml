@@ -87,7 +87,12 @@ jobs:
         if: matrix.profile == 'minimal'
         run: node scripts/init-project.mjs --config .github/ci/init-minimal.json
       # @setup:end
-      - run: npm run validate
+      - name: Validate the project before the Android build
+        # @setup:start
+        # The checks job validates the full starter for this commit.
+        if: matrix.profile == 'minimal'
+        # @setup:end
+        run: npm run validate
       - name: Android debug build
         working-directory: android
         run: ./gradlew assembleDebug --console=plain
