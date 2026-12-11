@@ -5,9 +5,11 @@ English and Turkish, and an optional authentication module.
 
 <!-- @setup:start -->
 
-Part of Tamson Starter Kits. This README describes the starter; run `npm run init` to turn it into
-your own project (identity, optional modules, regenerated native projects). Initialization
-rewrites this file's title and first paragraph and removes the sections marked as starter-only.
+Part of [Tamson Starter Kits](https://ufuktamson.github.io/tamson-starter-kits/). This README describes the starter; run `npm run init` to
+turn it into your own project (identity, optional modules, regenerated native projects).
+Initialization rewrites this file's title and first paragraph and removes the sections marked as
+starter-only. The [React Native Starter guide](https://ufuktamson.github.io/tamson-starter-kits/docs/react-native.html) explains each
+technology and feature.
 
 <!-- @setup:end -->
 
