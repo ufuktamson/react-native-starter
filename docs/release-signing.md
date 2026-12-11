@@ -1,5 +1,8 @@
 # Android release signing
 
+Replace a temporary `test.example.*` Android application ID in `app.identity.json`
+before verifying release signing. Debug builds can use the temporary ID.
+
 The Expo template signs release builds with the public debug keystore. The local config plugin
 `plugins/with-release-signing.js` replaces that: release builds are signed only with your upload
 key, and Gradle refuses to build a release otherwise. Debug builds keep the debug keystore.

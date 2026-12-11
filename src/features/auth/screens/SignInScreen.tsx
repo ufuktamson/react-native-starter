@@ -32,7 +32,6 @@ export function SignInScreen() {
   return (
     <AuthScreen
       testID="sign-in-screen"
-      title={t('auth:signIn.title')}
       description={t('auth:signIn.description')}
       footer={
         registrationAvailable ? (

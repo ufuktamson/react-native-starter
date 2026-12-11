@@ -12,7 +12,7 @@
 //   npm run verify:release-signing
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,7 +75,21 @@ function withoutSigningEnv() {
   return Object.fromEntries(SIGNING_VARS.map((name) => [name, '']));
 }
 
+export function verifyReleaseIdentity({ androidApplicationId }) {
+  if (typeof androidApplicationId !== 'string' || !androidApplicationId) {
+    throw new Error(
+      'Set androidApplicationId in app.identity.json before verifying release signing.',
+    );
+  }
+  if (/^test\.example(?:\.|$)/i.test(androidApplicationId)) {
+    throw new Error(
+      'Replace the temporary Android ID in app.identity.json before verifying release signing.',
+    );
+  }
+}
+
 function main() {
+  verifyReleaseIdentity(JSON.parse(readFileSync(path.join(root, 'app.identity.json'), 'utf8')));
   const apksigner = findApksigner();
   const temp = mkdtempSync(path.join(tmpdir(), 'release-signing-'));
   try {

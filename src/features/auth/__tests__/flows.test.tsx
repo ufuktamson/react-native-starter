@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 
 import { Navigation } from '@/app/navigation/RootNavigator';
@@ -45,6 +45,17 @@ beforeEach(() => {
   jest.spyOn(console, 'info').mockImplementation(() => undefined);
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   useRegistrationStore.setState({ available: true });
+});
+
+it('leaves auth screen titles to the navigator', async () => {
+  const { services } = createServices();
+  await renderApp(services);
+  await user().press(await screen.findByRole('button', { name: 'Sign in' }));
+  const signIn = within(await screen.findByTestId('sign-in-screen'));
+  expect(signIn.queryByRole('header', { name: 'Sign in' })).toBeNull();
+  await user().press(signIn.getByTestId('to-register'));
+  const register = within(await screen.findByTestId('register-screen'));
+  expect(register.queryByRole('header', { name: 'Create account' })).toBeNull();
 });
 
 describe('sign in', () => {

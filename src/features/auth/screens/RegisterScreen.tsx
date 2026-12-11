@@ -27,11 +27,7 @@ export function RegisterScreen() {
     key === undefined ? undefined : t(key as ValidationMessageKey);
 
   return (
-    <AuthScreen
-      testID="register-screen"
-      title={t('auth:register.title')}
-      description={t('auth:register.description')}
-    >
+    <AuthScreen testID="register-screen" description={t('auth:register.description')}>
       <Controller
         control={control}
         name="displayName"

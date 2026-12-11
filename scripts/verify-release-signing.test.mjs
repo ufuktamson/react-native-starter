@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { sha256Fingerprints } from './verify-release-signing.mjs';
+import { sha256Fingerprints, verifyReleaseIdentity } from './verify-release-signing.mjs';
 
 const HEX =
   'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89';
@@ -25,4 +25,12 @@ describe('sha256Fingerprints', () => {
   it('returns nothing when there is no SHA-256 fingerprint', () => {
     assert.deepEqual(sha256Fingerprints('Signature algorithm name: SHA256withRSA'), []);
   });
+});
+
+it('rejects the temporary namespace before Android release verification', () => {
+  assert.throws(
+    () => verifyReleaseIdentity({ androidApplicationId: 'test.example.demo' }),
+    /temporary Android ID/,
+  );
+  assert.doesNotThrow(() => verifyReleaseIdentity({ androidApplicationId: 'com.acme.demo' }));
 });
