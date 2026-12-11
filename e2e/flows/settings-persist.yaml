@@ -8,6 +8,10 @@ name: Settings persist across restart
     visible:
       id: home-screen
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: DOWN
 - tapOn:
     id: open-settings
 - tapOn:
@@ -25,6 +29,10 @@ name: Settings persist across restart
     visible:
       id: home-screen
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: DOWN
 - tapOn:
     id: open-settings
 - assertVisible: Ayarlar

@@ -8,8 +8,12 @@ tags:
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: open-sign-in
+      id: home-screen
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: open-sign-in
+    direction: DOWN
 - tapOn:
     id: open-sign-in
 - tapOn:
@@ -23,16 +27,29 @@ tags:
     id: sign-in-submit
 - extendedWaitUntil:
     visible:
+      id: home-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
       id: signed-in-as
+      text: Signed in as Demo User
+    direction: DOWN
     timeout: 15000
 - assertVisible:
     id: signed-in-as
-    text: .*demo@example\.com.*
+    text: Signed in as Demo User
 - tapOn:
     id: open-account
+- assertVisible:
+    text: 'demo@example\.com'
 - tapOn:
     id: sign-out
 - extendedWaitUntil:
     visible:
+      id: home-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
       id: open-sign-in
+    direction: DOWN
     timeout: 15000

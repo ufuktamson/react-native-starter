@@ -11,5 +11,9 @@ name: Launch
 - assertVisible:
     id: home-title
     text: RN Starter
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: DOWN
 - assertVisible:
     id: open-settings

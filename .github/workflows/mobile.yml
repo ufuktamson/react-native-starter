@@ -126,4 +126,4 @@ jobs:
           disable-animations: true
           script: |
             adb install android/app/build/outputs/apk/e2e/app-e2e.apk
-            maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml"
+            maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml" || { status=$?; if [ -f "$RUNNER_TEMP/maestro-report.xml" ]; then cat "$RUNNER_TEMP/maestro-report.xml"; fi; exit "$status"; }
