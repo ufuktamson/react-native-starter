@@ -58,6 +58,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      - name: Free Android build disk space
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          # Reanimated and Worklets need space to compile every configured ABI.
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /usr/share/swift /usr/share/miniconda
+          df -h "$GITHUB_WORKSPACE"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
