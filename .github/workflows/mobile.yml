@@ -84,6 +84,13 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+          # A key of its own: the debug builds in ci.yml save the shared key first, without the
+          # release-only artifacts (such as the Hermes release AAR) that this build downloads.
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+            package-lock.json
+            .github/workflows/mobile.yml
       - run: npm ci
       - name: Disposable release signing key (exists only for this job)
         run: |
@@ -102,9 +109,13 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: E2E APK with the release-mode JS bundle embedded
         working-directory: android
-        # Stopping the Gradle and Kotlin daemons returns their memory to the emulator.
+        # Stopping the Gradle and Kotlin daemons returns their memory to the emulator. Gradle retries
+        # only transient repository errors (HTTP 429, 408, 5xx); its default 1 s and 2 s waits were
+        # too short for a Maven Central rate limit (HTTP 429), so wait 10, 20, 40 and 80 s instead.
         run: |
-          ./gradlew assembleE2e --console=plain
+          ./gradlew assembleE2e --console=plain \
+            -Dorg.gradle.internal.repository.max.tentatives=5 \
+            -Dorg.gradle.internal.repository.initial.backoff=10000
           ./gradlew --stop
       - name: Install Maestro
         run: |

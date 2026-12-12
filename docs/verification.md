@@ -295,5 +295,30 @@ emulator 4 GB, starts ADB before the emulator, raises Maestro's driver start-up 
 before teardown and the job uploads them on failure. The four flows and their assertions are
 unchanged.
 
+**Hosted failures after that change (2026-12-12).** Push run
+[48953531095](https://github.com/ufuktamson/react-native-starter/actions/runs/48953531095) never
+reached the emulator: Gradle failed to download the Hermes release AAR from Maven Central with
+HTTP 429 (Too Many Requests), as had the 11 December run. The job restored the Gradle cache saved
+by the debug builds in `ci.yml`, which share its key but never download release-only artifacts,
+and Gradle's default retry of transient repository errors waits only 1 and 2 seconds. The job now
+has a cache key of its own, so a successful run keeps the release dependencies, and Gradle waits
+10, 20, 40 and 80 seconds between attempts on transient errors (HTTP 429, 408 and 5xx; other
+errors still fail at once). The Maestro failures seen before remain unexplained until a run
+reaches the emulator and its diagnostics are uploaded.
+
+In create-tamson-app run
+[48953540836](https://github.com/ufuktamson/create-tamson-app/actions/runs/48953540836), `expo
+prebuild` of a generated minimal project failed with `withAndroidDangerousBaseMod: Could not find
+MIME for Buffer <null>`, in the splash image composition. `expo-splash-screen` generates the light
+and dark splash drawables concurrently, and `@expo/image-utils` caches each resized image under a
+key built from the source file and size, with a plain (non-atomic) write; an empty cached file is
+still returned as the image. The dark image was the light image, so both themes wrote and read the
+same cache files at once. `dark.image` is removed: dark mode keeps its own background colour and
+uses the identical light image, so the night drawables and iOS dark image variants are no longer
+generated. `npm run check:native` passed for the change, and `npm run validate` passed (Jest 154
+tests, Node script tests 115). The race did not reproduce locally (0 of 220 isolated runs); the
+cause follows from the failing call (`getJimpImageAsync(foreground)` on the resized splash image)
+and the cache code.
+
 **Still not verified:** store release signing with a real upload key (APK and AAB), iOS archive
 and signing, iOS Maestro flows, physical devices, EAS.
