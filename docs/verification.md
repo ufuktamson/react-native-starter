@@ -266,3 +266,22 @@ Node 26.15.0, macOS arm64. No native build, device, Android or Maestro check was
 The Phase 4 delta-review check ran only the live outage test against NestJS in Compose. It passed
 using a Compose workspace path with spaces, a dollar sign and shell metacharacters. The client
 restored the stored session after the API restarted.
+
+## Hosted CI (2026-12-12)
+
+The repository is public and GitHub Actions runs on GitHub-hosted runners. At `cfbe7ac`:
+
+- **ci** (push, [run 48885241293](https://github.com/ufuktamson/react-native-starter/actions/runs/48885241293)): PASS.
+  Checks with Gitleaks, audits and every module selection; Android debug builds of the full and
+  minimal profiles; native drift.
+- **mobile** (nightly schedule, [run 48920441001](https://github.com/ufuktamson/react-native-starter/actions/runs/48920441001)):
+  PASS. iOS simulator debug builds of both profiles; the E2E APK with the Release JavaScript
+  bundle, signed with a disposable key; and the four Maestro flows on an Android emulator
+  (launch, settings persistence, deep link, sign-in and sign-out).
+- **mobile** (push, [run 48885241229](https://github.com/ufuktamson/react-native-starter/actions/runs/48885241229)): iOS
+  passed. `android-e2e` failed on attempt 1 while building the E2E APK and on attempt 2 in the
+  Maestro flows. A third attempt was in progress when this was recorded. The Android E2E job is
+  flaky on hosted runners.
+
+**Still not verified:** store release signing with a real upload key (APK and AAB), iOS archive
+and signing, iOS Maestro flows, physical devices, EAS.
