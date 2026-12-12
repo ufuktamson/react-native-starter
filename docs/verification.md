@@ -320,5 +320,15 @@ tests, Node script tests 115). The race did not reproduce locally (0 of 220 isol
 cause follows from the failing call (`getJimpImageAsync(foreground)` on the resized splash image)
 and the cache code.
 
+**Release v0.1.0 (2026-12-12).** `v0.1.0` is tagged on `6a04ea3`. Its push runs passed every job:
+[ci 48956153757](https://github.com/ufuktamson/react-native-starter/actions/runs/48956153757)
+(checks, native drift, Android debug builds of both profiles) and
+[mobile 48956153805](https://github.com/ufuktamson/react-native-starter/actions/runs/48956153805)
+(iOS simulator builds of both profiles; Android E2E). The E2E APK built on a cold cache in 25
+minutes 38 seconds without a rate-limit failure, and all four Maestro flows passed on the emulator.
+The earlier Maestro failures did not recur, so their diagnostics were not needed. create-tamson-app
+generated both profiles from `6a04ea3`, and `create-tamson-app@0.1.0` from npm resolves this tag
+by default.
+
 **Still not verified:** store release signing with a real upload key (APK and AAB), iOS archive
 and signing, iOS Maestro flows, physical devices, EAS.

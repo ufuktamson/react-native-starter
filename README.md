@@ -9,7 +9,8 @@ Part of [Tamson Starter Kits](https://ufuktamson.github.io/tamson-starter-kits/)
 turn it into your own project (identity, optional modules, regenerated native projects).
 Initialization rewrites this file's title and first paragraph and removes the sections marked as
 starter-only. The [React Native Starter guide](https://ufuktamson.github.io/tamson-starter-kits/docs/react-native.html) explains each
-technology and feature.
+technology and feature. To create a project in one step, run
+`npm create tamson-app -- my-app --starter react-native` ([create-tamson-app](https://www.npmjs.com/package/create-tamson-app)).
 
 <!-- @setup:end -->
 
