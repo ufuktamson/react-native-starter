@@ -56,7 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         image: './assets/splash-icon.png',
         imageWidth: 160,
         backgroundColor: '#F8FAFC',
-        dark: { image: './assets/splash-icon.png', backgroundColor: '#0B1120' },
+        dark: { backgroundColor: '#0B1120' },
       },
     ],
     ['./plugins/with-display-name', { displayName: identity.displayName }],
