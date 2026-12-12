@@ -280,8 +280,20 @@ The repository is public and GitHub Actions runs on GitHub-hosted runners. At `c
   (launch, settings persistence, deep link, sign-in and sign-out).
 - **mobile** (push, [run 48885241229](https://github.com/ufuktamson/react-native-starter/actions/runs/48885241229)): iOS
   passed. `android-e2e` failed on attempt 1 while building the E2E APK and on attempt 2 in the
-  Maestro flows. A third attempt was in progress when this was recorded. The Android E2E job is
-  flaky on hosted runners.
+  Maestro flows. Attempt 3 failed in the Maestro flows: Launch passed; sign-in, the deep link and
+  settings persistence failed with "Unknown error", and Maestro then reported `emulator-5554` as
+  not found while the emulator itself still answered the teardown `emu kill`. Attempt 2 showed the
+  same pattern. The first flow failed at its first command after about 4 seconds, against 45
+  seconds in the passing nightly run.
+
+**Android E2E stability change.** No device log or host data survived those runs, so the cause is
+not proven. The pattern points to a resource-starved guest losing the Maestro driver and then its
+ADB connection: 2 cores, the 2.5 GB default RAM, software rendering, and a 2 GB Gradle daemon still
+running after the APK build. The job now stops the Gradle daemons after the build, gives the
+emulator 4 GB, starts ADB before the emulator, raises Maestro's driver start-up timeout to
+120 seconds, and pins Maestro to the emulator serial. `e2e/run-android-ci.sh` saves diagnostics
+before teardown and the job uploads them on failure. The four flows and their assertions are
+unchanged.
 
 **Still not verified:** store release signing with a real upload key (APK and AAB), iOS archive
 and signing, iOS Maestro flows, physical devices, EAS.

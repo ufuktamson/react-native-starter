@@ -24,3 +24,11 @@ npm run test:e2e
 `EXPO_PUBLIC_APP_ENV=development` selects the development app environment (local defaults, such as
 the stub URL) for a Release build; it does not enable developer tooling. The flows assume a fresh
 install: they clear app state on launch.
+
+## In CI
+
+`.github/workflows/mobile.yml` runs the flows on an Android emulator through
+`e2e/run-android-ci.sh`. The script waits for the package manager, installs the APK, streams the
+device log and runs Maestro with `--debug-output`. When a flow fails, it also saves host and device
+memory, processes, the crash log and a screenshot before the emulator shuts down. The job uploads
+them as the `android-e2e-diagnostics-<attempt>` artifact.

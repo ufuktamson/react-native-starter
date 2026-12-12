@@ -61,6 +61,9 @@ jobs:
       EXPO_PUBLIC_APP_ENV: development
       # The app reaches local HTTP servers (the auth stub); see plugins/with-e2e-cleartext.js.
       APP_E2E_ALLOW_CLEARTEXT: 'true'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      # The Maestro driver starts slowly on a busy emulator (default: 15 seconds).
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '120000'
     steps:
       - name: Free Android build disk space
         run: |
@@ -99,7 +102,10 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: E2E APK with the release-mode JS bundle embedded
         working-directory: android
-        run: ./gradlew assembleE2e --console=plain
+        # Stopping the Gradle and Kotlin daemons returns their memory to the emulator.
+        run: |
+          ./gradlew assembleE2e --console=plain
+          ./gradlew --stop
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
@@ -124,6 +130,17 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            adb install android/app/build/outputs/apk/e2e/app-e2e.apk
-            maestro test e2e/flows --format junit --output "$RUNNER_TEMP/maestro-report.xml" || { status=$?; if [ -f "$RUNNER_TEMP/maestro-report.xml" ]; then cat "$RUNNER_TEMP/maestro-report.xml"; fi; exit "$status"; }
+          # More than the 2.5 GB default: the failed runs lost the Maestro driver and the device mid-run.
+          ram-size: 4096M
+          # Start ADB first, so the emulator does not boot without an ADB server to register with.
+          pre-emulator-launch-script: adb start-server
+          # Saves diagnostics on failure before the emulator shuts down.
+          script: bash e2e/run-android-ci.sh android/app/build/outputs/apk/e2e/app-e2e.apk "$RUNNER_TEMP/e2e-diagnostics"
+      - name: Upload E2E diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-e2e-diagnostics-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/e2e-diagnostics
+          if-no-files-found: ignore
+          retention-days: 14
