@@ -63,6 +63,8 @@ Example `init.json` (all fields required; `modules` lists the optional modules t
 
 ## Quick start
 
+After generation, run `npm run ios` or `npm run android`. The install and setup steps below are for a fresh clone.
+
 ```sh
 nvm install && nvm use               # Node.js from .nvmrc (or fnm use / volta)
 npm ci
@@ -81,17 +83,14 @@ To start Metro for an already installed development build: `npm start`.
 
 <!-- @module auth:start -->
 
-### Sign-in against the local stub
+### Sign-in
 
-```sh
-npm run auth:stub                    # http://127.0.0.1:4010, user demo@example.com / demo-password
-```
+Generated standalone projects default to **Local demo** when you omit `localApiUrl`.
+Run `npm run ios` or `npm run android` and open the account section on Home.
+Use `demo@example.com` / `demo-password`. The app command starts the in-memory API on a free loopback port. Accounts reset on exit.
+Choosing a real API keeps it separate. Start that server first (`npm run dev` for a new NestJS project), then register.
+The full stack uses its own API. The manual `npm run auth:stub` command remains available for tests on port 4010.
 
-Choose **Built-in stub** during initialization, or run
-`npm run setup -- --api-url http://localhost:4010` before creating `.env`.
-If `.env` already exists, set `EXPO_PUBLIC_API_URL=http://localhost:4010` there
-and restart Metro. Android emulators map development loopback URLs to the host.
-For the NestJS API, use the URL selected during setup and start that API instead.
 See [docs/modules/auth.md](docs/modules/auth.md).
 
 <!-- @module auth:end -->

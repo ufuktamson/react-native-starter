@@ -47,6 +47,12 @@ app shows its error screen and the logged `ConfigError` names the invalid field.
 
 ## Local stub
 
+Generated standalone projects default to **Local demo** when you omit `localApiUrl`.
+Run `npm run ios` or `npm run android` and open the account section on Home.
+Use `demo@example.com` / `demo-password`. The app command starts the in-memory API on a free loopback port. Accounts reset on exit.
+Choosing a real API keeps it separate. Start that server first (`npm run dev` for a new NestJS project), then register.
+The full stack uses its own API. The manual `npm run auth:stub` command remains available for tests on port 4010.
+
 ```sh
 npm run auth:stub
 ```

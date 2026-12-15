@@ -445,14 +445,14 @@ async function promptInputs(manifest, prompter) {
   if (modules.includes('auth')) {
     localApiUrl = await prompter.select('Which API should sign-in use during development?', [
       {
+        value: undefined,
+        label: 'Local demo (recommended)',
+        description: 'Try sign-in immediately. The demo starts with the app and resets on exit.',
+      },
+      {
         value: LOCAL_API_URL,
         label: 'Tamson NestJS API',
         description: `The API from create-tamson-app, at ${LOCAL_API_URL} (its default).`,
-      },
-      {
-        value: STUB_API_URL,
-        label: 'Built-in stub',
-        description: 'No backend needed: run "npm run auth:stub" beside the app.',
       },
       { value: 'other', label: 'Another URL' },
     ]);
@@ -909,14 +909,20 @@ Then run "npm run init" again.`);
 }
 
 /** Creates the local .env (public values, ignored by Git) unless one exists. */
-function prepareLocalEnv(root, apiUrl = LOCAL_API_URL) {
+function prepareLocalEnv(root, selectedUrl) {
+  const apiUrl = selectedUrl ?? STUB_API_URL;
   const envFile = path.join(root, '.env');
   if (existsSync(envFile)) return { created: false, apiUrl: undefined };
   try {
     const example = readFileSync(path.join(root, '.env.example'), 'utf8');
     // A key the example lacks (auth not kept) is ignored.
-    writeFileSync(envFile, createEnv(example, { EXPO_PUBLIC_API_URL: apiUrl }), { flag: 'wx' });
-    return { created: true, apiUrl };
+    const demo = selectedUrl === undefined && example.includes('EXPO_PUBLIC_API_URL=');
+    writeFileSync(
+      envFile,
+      (demo ? 'TAMSON_LOCAL_DEMO=1\n' : '') + createEnv(example, { EXPO_PUBLIC_API_URL: apiUrl }),
+      { flag: 'wx' },
+    );
+    return { created: true, apiUrl, demo };
   } catch (error) {
     return { created: false, apiUrl: undefined, error: error.message };
   }
@@ -933,20 +939,22 @@ export function nextSteps(kept, env) {
     '  nvm use                     # Node.js version from .nvmrc (or fnm use / volta)',
   ];
   if (kept.includes('auth')) {
-    if (env.apiUrl === STUB_API_URL) {
-      lines.push('  npm run auth:stub           # local sign-in API (keep it running)');
-    } else {
+    if (env.demo) {
       lines.push(
-        `  # Sign-in uses the API at ${env.apiUrl ?? LOCAL_API_URL}: start it first (Tamson NestJS: npm run start:dev).`,
+        '  Open the account section on Home. Sign-in demo starts automatically. Use demo@example.com / demo-password.',
       );
-    }
+    } else if (env.apiUrl) {
+      lines.push(
+        `  Sign-in uses the API at ${new URL(env.apiUrl).origin}. Start it first${env.apiUrl === LOCAL_API_URL ? ' with npm run dev in the NestJS project' : ''}.`,
+      );
+    } else lines.push('  Start your configured sign-in API first.');
     lines.push('  # Android emulators automatically map development loopback URLs to 10.0.2.2.');
   }
   lines.push(
-    '  npm run ios                 # iOS simulator (runs pod install; macOS with Xcode)',
-    '  npm run android             # Android emulator (JDK 17, Android SDK)',
+    '  npm run ios                 # iOS simulator (runs pod install; macOS with Xcode and CocoaPods 1.16+)',
+    '  npm run android             # or Android emulator (JDK 17, Android SDK 37)',
     '',
-    'Release signing: docs/release-signing.md. Optional EAS recipe: docs/modules/eas.md.',
+    '  Preview a note on Home. Use Settings to change the theme.',
   );
   return lines.join('\n');
 }

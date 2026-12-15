@@ -28,7 +28,7 @@ Different iOS and Android identifiers need `--allow-different-ids` (or `"allowDi
 
 In a config file, `name`, `slug`, `scheme` and `packageName` are derived from `displayName` when
 omitted, and one store identifier from the other; given values always win. `localApiUrl`
-(optional, only with `auth`) sets `EXPO_PUBLIC_API_URL` in the local `.env`.
+(optional, only with `auth`) sets `EXPO_PUBLIC_API_URL` in the local `.env`. Omit it for the automatic local demo.
 
 Interactive setup asks for the app name, a suggested description, the code owner and a
 feature profile. With sign-in enabled, it asks which local API to use. The development
