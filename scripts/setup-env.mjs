@@ -13,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { parseEnv } from 'node:util'; // @module auth
 import { fileURLToPath } from 'node:url';
 
 const COCOAPODS_MINIMUM = [1, 16];
@@ -37,6 +38,28 @@ export function apiUrlProblem(value) {
 }
 
 // @module auth:start
+// Resolve each key independently in Expo's development precedence order.
+export function useDemo(env, files) {
+  const [base, ...overrides] = files;
+  const key = 'EXPO_PUBLIC_API_URL';
+  return (
+    (env.NODE_ENV ?? 'development') === 'development' &&
+    base.TAMSON_LOCAL_DEMO === '1' &&
+    base[key] === 'http://localhost:4010' &&
+    ![env, ...overrides].some((source) => Object.hasOwn(source, key)) &&
+    Object.assign({}, ...files, env).EXPO_PUBLIC_APP_ENV === 'development'
+  );
+}
+
+export function demoEnabled(env) {
+  return useDemo(
+    env,
+    ['.env', '.env.development', '.env.local', '.env.development.local'].map((file) =>
+      existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {},
+    ),
+  );
+}
+
 /** The Android emulator reaches the host machine through 10.0.2.2 instead of localhost. */
 export function androidUrl(url) {
   return url.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, '$110.0.2.2');

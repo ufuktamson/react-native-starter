@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 
 import {
+  useDemo, // @module auth
   androidUrl, // @module auth
   apiUrlProblem,
   checkSetup,
@@ -109,3 +110,22 @@ describe('checkSetup', () => {
     assert.equal(nodeVersionProblem('>=26.15.0 <27', '26.15.0'), undefined);
   });
 });
+
+// @module auth:start
+it('uses the demo only for unmodified development defaults', () => {
+  const base = {
+    TAMSON_LOCAL_DEMO: '1',
+    EXPO_PUBLIC_API_URL: 'http://localhost:4010',
+    EXPO_PUBLIC_APP_ENV: 'development',
+  };
+  assert.equal(useDemo({}, [base, { OTHER: '1' }]), true);
+  for (const override of [
+    { EXPO_PUBLIC_API_URL: 'https://custom.example' },
+    { EXPO_PUBLIC_API_URL: base.EXPO_PUBLIC_API_URL },
+    { EXPO_PUBLIC_APP_ENV: 'production' },
+  ]) {
+    assert.equal(useDemo({}, [base, override]), false);
+    assert.equal(useDemo(override, [base]), false);
+  }
+});
+// @module auth:end
