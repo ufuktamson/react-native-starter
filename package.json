@@ -10,12 +10,12 @@
     "node": ">=26.15.0 <27"
   },
   "scripts": {
-    "start": "expo start --dev-client",
+    "start": "node scripts/develop.mjs start --dev-client",
     "setup": "node scripts/setup-env.mjs",
     "preios": "node scripts/setup-env.mjs --check ios",
-    "ios": "expo run:ios",
+    "ios": "node scripts/develop.mjs run:ios",
     "preandroid": "node scripts/setup-env.mjs --check android",
-    "android": "expo run:android",
+    "android": "node scripts/develop.mjs run:android",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

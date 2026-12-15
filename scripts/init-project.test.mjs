@@ -185,8 +185,8 @@ describe('profiles and next steps', () => {
     assert.match(nest, /10\.0\.2\.2/);
     assert.match(nest, /npm run ios .*Xcode/);
     assert.match(
-      nextSteps(['auth'], { created: true, apiUrl: 'http://localhost:4010' }),
-      /auth:stub/,
+      nextSteps(['auth'], { created: true, demo: true }),
+      /demo@example.com . demo-password/,
     );
     assert.doesNotMatch(nextSteps([], { created: true }), /Sign-in|auth:stub/);
   });

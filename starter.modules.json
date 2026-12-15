@@ -6,6 +6,7 @@
     "setup": "Blocks between `@setup:start` and `@setup:end` are removed after initialization (step 8)"
   },
   "templateOnly": [
+    "CHANGELOG.md",
     "docs/verification.md",
     "docs/initialization.md",
     "docs/adr/0006-commit-pre-pod-install-native-state.md"
